@@ -1,83 +1,88 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import CommunityCard from "../../../app/components/ui/Card/CommunityCard";
-import LessonCard from "../../lessons/components/LessonCard";
-import LessonDetails from "../../lessons/components/LessonDetails";
-import LessonState from "../../lessons/components/LessonState";
-import NextLessonCard from "../../lessons/components/NextLessonCard";
-import { useLessons } from "../../lessons/hooks/useLessons";
+import { useAuth } from "../../../app/providers/AuthContext";
+import { useHomeDashboard } from "../hooks/useHomeDashboard";
+import HomeHero from "../components/HomeHero";
+import UpcomingLessonsCard from "../components/UpcomingLessonsCard";
+import PendingTasksCard from "../components/PendingTasksCard";
+import RecentNoticesCard from "../components/RecentNoticesCard";
+import ContinueLearningSection from "../components/ContinueLearningSection";
+import FrequentCommunitiesSection from "../components/FrequentCommunitiesSection";
+import JoinedCommunitiesCard from "../components/JoinedCommunitiesCard";
+import RecentMessagesCard from "../components/RecentMessagesCard";
+import ProgressSummaryCard from "../components/ProgressSummaryCard";
 import "./HomePage.css";
 
 export default function HomePage() {
-  const { upcomingLessons, status, error, reload } = useLessons();
-  const [selectedLesson, setSelectedLesson] = useState(null);
-
-  const nextLesson = upcomingLessons[0] ?? null;
-  const followingLessons = upcomingLessons.slice(1, 4);
-  const isInitialLoading = status === "loading" && upcomingLessons.length === 0;
+  const { user } = useAuth();
+  const dashboard = useHomeDashboard();
+  const firstName = user?.name?.trim().split(/\s+/)[0] || "estudante";
+  const nextCourse = dashboard.courses.status === "success" ? dashboard.courses.data[0] : null;
 
   return (
-    <section className="home-page">
-      <header className="home-page__header">
-        <p>Olá, estudante!</p>
-        <h1>Continue aprendendo</h1>
-      </header>
+    <main className="home-page">
+      <HomeHero
+        name={firstName}
+        nextLabel={nextCourse ? `${nextCourse.title}: ${nextCourse.currentLesson}` : null}
+      />
 
-      <section className="home-page__upcoming" aria-labelledby="home-upcoming-title">
-        <div className="home-page__section-heading">
-          <div>
-            <p className="home-page__eyebrow">Agenda acadêmica</p>
-            <h2 id="home-upcoming-title">Próximas aulas</h2>
-          </div>
-          <Link className="home-page__section-link" to="/aulas">
-            Ver agenda completa
-          </Link>
-        </div>
+      <div className="home-page__layout">
+        <div className="home-page__main">
+          <section className="home-page__summary" aria-label="Resumo acadêmico">
+            <UpcomingLessonsCard
+              data={dashboard.lessons.upcomingLessons}
+              status={dashboard.lessons.status}
+              error={dashboard.lessons.error}
+              onRetry={dashboard.lessons.reload}
+            />
+            <PendingTasksCard
+              data={dashboard.activities.data}
+              status={dashboard.activities.status}
+              error={dashboard.activities.error}
+              onRetry={dashboard.activities.reload}
+            />
+            <RecentNoticesCard
+              data={dashboard.notices.data}
+              status={dashboard.notices.status}
+              error={dashboard.notices.error}
+              onRetry={dashboard.notices.reload}
+            />
+          </section>
 
-        {isInitialLoading ? (
-          <LessonState status="loading" />
-        ) : status === "error" ? (
-          <LessonState status="error" error={error} onRetry={reload} />
-        ) : !nextLesson ? (
-          <LessonState
-            status="empty"
-            title="Nenhuma aula agendada"
-            description="Quando novos encontros forem marcados, eles aparecerão aqui."
+          <ContinueLearningSection
+            data={dashboard.courses.data}
+            status={dashboard.courses.status}
+            error={dashboard.courses.error}
+            onRetry={dashboard.courses.reload}
           />
-        ) : (
-          <>
-            <NextLessonCard lesson={nextLesson} onOpenDetails={setSelectedLesson} />
-            {followingLessons.length > 0 && (
-              <div className="home-page__lessons-grid">
-                {followingLessons.map((lesson) => (
-                  <LessonCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    showMeetingLink
-                    onOpenDetails={setSelectedLesson}
-                  />
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </section>
 
-      <section className="home-page__communities" aria-labelledby="home-communities-title">
-        <div className="home-page__section-heading">
-          <h2 id="home-communities-title">Suas comunidades</h2>
+          <FrequentCommunitiesSection
+            data={dashboard.communities.data}
+            status={dashboard.communities.status}
+            error={dashboard.communities.error}
+            onRetry={dashboard.communities.reload}
+          />
         </div>
-        <CommunityCard
-          title="Comunidade de Desenvolvimento"
-          description="Aprenda, compartilhe e colabore com outros estudantes."
-          imageUrl="/images/community-development.jpg"
-          to="/comunidades/1"
-        />
-      </section>
 
-      {selectedLesson && (
-        <LessonDetails lesson={selectedLesson} onClose={() => setSelectedLesson(null)} />
-      )}
-    </section>
+        <aside className="home-page__panel" aria-label="Painel lateral do aluno">
+          <JoinedCommunitiesCard
+            data={dashboard.communities.data}
+            status={dashboard.communities.status}
+            error={dashboard.communities.error}
+            onRetry={dashboard.communities.reload}
+          />
+          <RecentMessagesCard
+            data={dashboard.messages.data}
+            status={dashboard.messages.status}
+            error={dashboard.messages.error}
+            onRetry={dashboard.messages.reload}
+          />
+          <ProgressSummaryCard
+            data={dashboard.progress.data}
+            status={dashboard.progress.status}
+            error={dashboard.progress.error}
+            onRetry={dashboard.progress.reload}
+          />
+        </aside>
+      </div>
+    </main>
   );
 }
