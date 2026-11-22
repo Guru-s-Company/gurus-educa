@@ -14,6 +14,7 @@ import {
 } from "../../ui/Icon/Icon";
 import { useTheme } from "../../../providers/ThemeContext";
 import ProfileModal from "../../../../features/profile/components/ProfileModal";
+import SettingsModal from "../../../../features/settings/components/SettingsModal";
 
 const ITEMS = [
   { path: "/", icon: <HomeIcon />, label: "Início" },
@@ -26,9 +27,15 @@ const ITEMS = [
 export default function Sidebar({ iconSize, shadowSize }) {
   const [expanded, setExpanded] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { theme, setTheme } = useTheme();
 
   const closeProfile = useCallback(() => setIsProfileOpen(false), []);
+  const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
+  const openProfileFromSettings = useCallback(() => {
+    setIsSettingsOpen(false);
+    setIsProfileOpen(true);
+  }, []);
 
   const style = {};
   if (iconSize) style["--icon-size"] = iconSize;
@@ -80,7 +87,13 @@ export default function Sidebar({ iconSize, shadowSize }) {
             </span>
             <span className="sidebar-label">Minha conta</span>
           </button>
-          <button className="sidebar-item" type="button">
+          <button
+            className="sidebar-item"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={isSettingsOpen}
+            onClick={() => setIsSettingsOpen(true)}
+          >
             <span className="sidebar-icon">
               <SettingsIcon />
             </span>
@@ -105,6 +118,12 @@ export default function Sidebar({ iconSize, shadowSize }) {
       </aside>
 
       {isProfileOpen && <ProfileModal onClose={closeProfile} />}
+      {isSettingsOpen && (
+        <SettingsModal
+          onClose={closeSettings}
+          onOpenProfile={openProfileFromSettings}
+        />
+      )}
     </>
   );
 }
