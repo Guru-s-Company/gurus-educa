@@ -110,3 +110,16 @@ no widget correspondente e podem ser tentados novamente.
 | Comunidades         | `GET /organizations?mine=true`           | `Organization` e `OrganizationMember` |
 | Mensagens recentes  | `GET /messages/recent?limit=3`           | Mensagens de canal e diretas          |
 | Seu progresso       | `GET /me/progress`                       | Notas e presença agregadas            |
+
+## Contratos de configurações
+
+O modal de Ajustes (`features/settings`) já está preparado para sincronizar as
+preferências quando estes endpoints existirem. Sem autenticação, as escolhas de
+notificações e de rotina de estudos ficam no `localStorage` do navegador; o
+tema e a redução de movimento também são preferências locais por dispositivo.
+
+| Preferência  | Endpoint                 | Fonte esperada                                            |
+| ------------ | ------------------------ | --------------------------------------------------------- |
+| Notificações | `GET/PATCH /settings/me` | Lembretes de aula, mensagens da comunidade e conquistas   |
+| Estudo       | `GET/PATCH /settings/me` | Meta diária de estudos e lembrete diário                  |
+| Aparência    | Preferência local        | Tema claro/escuro e redução de movimento por dispositivo  |
