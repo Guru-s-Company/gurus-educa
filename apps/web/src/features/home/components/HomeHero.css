@@ -1,0 +1,28 @@
+.home-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+
+  h1 { margin: 0.15rem 0 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 0.95; }
+}
+
+.home-hero__eyebrow { margin: 0; color: var(--texto-auxiliar); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.home-hero__continue {
+  max-width: 22rem;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: var(--border-base) solid var(--border);
+  border-radius: 999px;
+  background: var(--verde);
+  box-shadow: 4px 4px 0 var(--border);
+  color: var(--main-foreground);
+}
+
+@media (max-width: 720px) {
+  .home-hero { align-items: flex-start; flex-direction: column; }
+  .home-hero__continue { max-width: 100%; }
+}
