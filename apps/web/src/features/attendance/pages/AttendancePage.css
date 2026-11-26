@@ -1,0 +1,13 @@
+.attendance-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-bottom: var(--spacing-xl);
+}
+
+.attendance-page,
+.attendance-page *,
+.my-attendance-page,
+.my-attendance-page * {
+  box-sizing: border-box;
+}
