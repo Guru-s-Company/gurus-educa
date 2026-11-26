@@ -4,6 +4,7 @@
     "outDir": "dist",
     "rootDir": ".",
     "baseUrl": ".",
+    "types": [],
     "paths": {
       "@/*": ["src/*"],
       "@generated/*": ["generated/*"]
