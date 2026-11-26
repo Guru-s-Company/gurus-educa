@@ -6,7 +6,9 @@
     "dev:web": "npm run dev -w apps/web",
     "dev:api": "npm run dev -w apps/api",
     "db:migrate": "npm run prisma:migrate -w apps/api",
-    "db:studio": "npm run prisma:studio -w apps/api"
+    "db:studio": "npm run prisma:studio -w apps/api",
+    "test:auth": "node apps/api/tests/auth.test.mjs",
+    "test:phase2": "node apps/api/tests/phase2.test.mjs"
   },
   "overrides": {
     "prisma": "7.10.1"
