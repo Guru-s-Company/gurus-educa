@@ -128,6 +128,16 @@
     border-radius: 0.5rem;
     background-color: var(--color-secondary-background);
 
+    /* Rota atual (NavLink marca com .active) */
+    &.active {
+      background-color: var(--color-roxo);
+      box-shadow: var(--shadow-size) var(--shadow-size) 0 var(--color-border);
+
+      .sidebar-icon {
+        background-color: var(--color-secondary-background);
+      }
+    }
+
     transition:
       transform var(--sidebar-transition),
       box-shadow var(--sidebar-color-transition),
