@@ -10,6 +10,7 @@ import contentRoutes from "./routes/contents";
 import activityRoutes from "./routes/activities";
 import submissionRoutes from "./routes/submissions";
 import attendanceRoutes from "./routes/attendance";
+import organizationRoutes from "./routes/organizations";
 import { AuthError } from "./services/auth.service";
 import { AppError, isAppError } from "./lib/errors";
 
@@ -60,6 +61,13 @@ app.use("/submissions", submissionRoutes);
 
 // Presença
 app.use("/attendance", attendanceRoutes);
+
+// ============================================================
+// FASE 2: ORGANIZAÇÕES, CANAIS E MENSAGENS
+// ============================================================
+// Todas as rotas de channels e messages estão aninhadas em /organizations/:id/...
+// Exceto /messages/recent que é flat (agrega múltiplas orgs)
+app.use("/organizations", organizationRoutes);
 
 // Exemplo de rota protegida (para teste)
 app.get("/auth/protected", async (req, res) => {
@@ -137,4 +145,5 @@ app.listen(port, () => {
   console.log(`Activities routes: http://localhost:${port}/activities/*`);
   console.log(`Submissions routes: http://localhost:${port}/submissions/*`);
   console.log(`Attendance routes: http://localhost:${port}/attendance/*`);
+  console.log(`Organizations routes: http://localhost:${port}/organizations/*`);
 });
