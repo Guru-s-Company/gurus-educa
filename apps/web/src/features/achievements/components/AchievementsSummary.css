@@ -1,0 +1,81 @@
+.achievements-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  color: var(--color-foreground);
+  background: var(--color-roxo);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-base);
+
+  .achievements-summary__level {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-width: 4.5rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--color-aviso);
+    border: 3px solid var(--color-border);
+    border-radius: 0.9rem;
+    box-shadow: 4px 4px 0 var(--color-border);
+  }
+
+  .achievements-summary__level-label {
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .achievements-summary__level-value {
+    font-size: 1.9rem;
+    line-height: 1;
+  }
+
+  .achievements-summary__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .achievements-summary__title {
+    margin: 0;
+    font-size: clamp(1.05rem, 2.4vw, 1.4rem);
+    line-height: 1.2;
+  }
+
+  .achievements-summary__xp {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+
+    strong {
+      font-weight: 900;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .achievements-summary {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-md);
+
+    .achievements-summary__level {
+      flex-direction: row;
+      gap: 0.5rem;
+      align-self: flex-start;
+      padding: 0.45rem 0.9rem;
+
+      .achievements-summary__level-value {
+        font-size: 1.5rem;
+      }
+    }
+  }
+}
