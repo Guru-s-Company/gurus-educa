@@ -1,0 +1,75 @@
+.attendance-student-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--color-secondary-background);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-base);
+  transition:
+    transform var(--duration-fast) var(--easing-spring),
+    box-shadow var(--duration-fast) var(--easing-standard);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+  }
+
+  &--pending {
+    border-color: var(--color-aviso);
+  }
+
+  &__identity {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    flex: 1 1 14rem;
+  }
+
+  &__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__name {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--color-foreground);
+  }
+
+  &__email {
+    margin: 0;
+    font-size: 0.78rem;
+    font-family: var(--font-mono);
+    color: var(--color-texto-secundario);
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+
+  &__badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    background: var(--color-aviso);
+    color: var(--color-foreground);
+    padding: 4px 8px;
+    border-radius: 40px;
+  }
+
+  &__note {
+    flex: 1 1 18rem;
+    min-width: 0;
+
+    .input-field {
+      width: 100%;
+    }
+  }
+}
