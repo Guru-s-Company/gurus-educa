@@ -6,7 +6,7 @@
   border: 3px solid var(--color-border);
   border-radius: 40px;
 
-  &__option {
+  .attendance-status-control__option {
     padding: 8px 12px;
     background: transparent;
     color: var(--color-foreground);
@@ -40,17 +40,17 @@
       box-shadow: 3px 3px 0 var(--color-border);
     }
 
-    &--present.is-selected {
+    &.attendance-status-control__option--present.is-selected {
       background: var(--color-verde-suave);
       color: var(--color-verde-forte);
     }
 
-    &--absent.is-selected {
+    &.attendance-status-control__option--absent.is-selected {
       background: color-mix(in srgb, var(--color-perigo) 16%, var(--color-secondary-background));
       color: var(--color-perigo);
     }
 
-    &--justified_absence.is-selected {
+    &.attendance-status-control__option--justified_absence.is-selected {
       background: var(--color-aviso);
       color: var(--color-foreground);
     }
