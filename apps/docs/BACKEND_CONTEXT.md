@@ -1,0 +1,329 @@
+# GURUS EDUCA - Contexto do Backend (API)
+
+> **Documento de referência para IAs futuras** — Estado atual, arquitetura, padrões e roadmap.
+> Última atualização: **2026-11-27** (commit `586b892`)
+
+---
+
+## 📍 Visão Geral do Projeto
+
+| Aspecto | Detalhes |
+|---------|----------|
+| **Projeto** | `gurus-educa` — Plataforma educacional com gestão acadêmica, organizações, projetos e chat |
+| **API** | Express + TypeScript (`apps/api/`) |
+| **Banco** | PostgreSQL via Prisma ORM |
+| **Auth** | JWT (access + refresh rotation), roles globais (STUDENT/TEACHER/ADMIN) |
+| **Storage** | S3/R2 compatível (presigned URLs) |
+| **Validação** | Zod v4 (schemas em `lib/validators/`) |
+| **Porta** | `3333` (dev) |
+
+---
+
+## 🏗️ Arquitetura em Camadas
+
+```
+src/
+├── lib/                    # Infraestrutura base (100% pronto)
+│   ├── auth.ts             # JWT, refresh tokens, hash de senha
+│   ├── errors.ts           # Hierarquia de erros (AppError, NotFound, Forbidden, Conflict, Validation)
+│   ├── prisma.ts           # Cliente Prisma singleton
+│   ├── storage.ts          # S3/R2 presigned URLs + validação de arquivos
+│   └── validators/         # Schemas Zod por domínio
+├── middlewares/            # Middlewares reutilizáveis
+│   ├── auth.ts             # requireAuth, optionalAuth, requireRole
+│   ├── permissions.ts      # Helpers + middlewares (Class, Org, Project)
+│   └── validate.ts         # validateBody/Params/Query genéricos
+├── services/               # Lógica de negócio (1 por domínio)
+├── controllers/            # HTTP handlers (delegam para services)
+├── routes/                 # Definição de rotas + middlewares
+└── server.ts               # App Express + error handler global + health check
+```
+
+---
+
+## ✅ Estado Atual por Fase
+
+| Fase | Domínio | Status | Cobertura |
+|------|---------|--------|-----------|
+| **Infra** | Auth, Errors, Prisma, Storage, Validation, Permissions | ✅ **100%** | Base completa |
+| **1** | Core Acadêmico (Classes, Subjects, Contents, Activities, Submissions, Attendance, Profile) | ✅ **100%** | 7 domínios |
+| **2** | **Organizations, Channels, Messages** | ✅ **100%** | **Recém-implementado** |
+| **3** | Projects, Members, Versions, Files, Tasks, Contributions, Likes | ✅ **100%** | API implementada |
+| **4** | Direct Messages (DMs) | ❌ **0%** | Prisma models prontos |
+| **5** | Profile Avançado (avatar, notifications, delete account) | ⚠️ **30%** | Básico apenas |
+| **6** | Admin (users, orgs, projects, analytics) | ❌ **0%** | — |
+| **QA** | Testes automatizados | ❌ **0%** | — |
+| **Docs** | OpenAPI/Swagger | ❌ **0%** | — |
+| **Ops** | Rate limiting, observabilidade | ❌ **0%** | — |
+
+> **Total Backend: ~65% completo** (Fases 1-2 + Infra). O schema Prisma está **100% modelado** (50+ tabelas, enums, relações).
+
+---
+
+## 🔐 Sistema de Permissões
+
+### Roles Globais (User → Role)
+- `STUDENT` — Aluno
+- `TEACHER` — Professor (pode criar turmas, conteúdos, atividades)
+- `ADMIN` — Acesso total
+
+### Permissões de Organização (`OrganizationPermissionCode`)
+| Código | Descrição |
+|--------|-----------|
+| `MANAGE_ORGANIZATION` | Editar/excluir org, transferir ownership |
+| `MANAGE_MEMBERS` | Adicionar/remover membros, aprovar requests |
+| `INVITE_MEMBERS` | Criar/listar/revogar convites |
+| `MANAGE_ROLES` | CRUD de cargos e permissões |
+| `CREATE_CHANNELS` | Criar canais |
+| `MANAGE_CHANNELS` | Editar/arquivar canais, permissões por canal |
+| `SEND_MESSAGES` | Enviar mensagens |
+| `ATTACH_FILES` | Anexar arquivos |
+| `MANAGE_MESSAGES` | Editar/deletar mensagens alheias |
+| `CREATE_PROJECTS` | Criar projetos na org |
+| `MANAGE_PROJECTS` | Gerenciar projetos da org |
+| `MANAGE_TASKS` | Gerenciar tarefas da org |
+
+### Permissões de Canal (`ChannelPermissionCode`)
+`VIEW_CHANNEL`, `SEND_MESSAGES`, `ATTACH_FILES`, `MANAGE_CHANNEL`
+
+### Permissões de Projeto (`ProjectPermissionCode`)
+`MANAGE_PROJECT`, `MANAGE_MEMBERS`, `INVITE_COLLABORATORS`, `EDIT_DESCRIPTION`, `UPLOAD_FILES`, `DELETE_FILES`, `MANAGE_VERSIONS`, `MANAGE_TASKS`, `REVIEW_CONTRIBUTIONS`, `PUBLISH_PROJECT`, `VIEW_HISTORY`
+
+### Helpers de Permissão (anexados via `attachPermissionHelpers`)
+```typescript
+req.canManageClass(classId)        // Professor da turma ou ADMIN
+req.isClassTeacher(classId)        // Professor responsável
+req.isEnrolledInClass(classId)     // Matriculado (ACTIVE)
+req.canManageOrganization(orgId)   // Owner ou MANAGE_ORGANIZATION
+req.isOrgMember(orgId)             // Membro ativo
+req.canManageProject(projectId)    // Owner ou permissão na org
+req.isProjectMember(projectId)     // Membro ativo do projeto
+```
+
+### Middlewares Prontos
+- `requireAuth` — JWT válido
+- `requireRole("TEACHER", "ADMIN")` — Role global
+- `requireClassManagement` / `requireClassTeacher` / `requireEnrollment`
+- `requireOrganizationManagement` / `requireOrgMembership`
+- `requireOrgPermission("PERMISSION_CODE")` — Permissão específica na org
+- `requireProjectManagement` / `requireProjectMembership`
+- `requireProjectPermission("PERMISSION_CODE")`
+
+---
+
+## 📦 Padrão de Implementação (Template)
+
+Cada domínio segue **exatamente** esta estrutura:
+
+```
+lib/validators/<domain>.ts      → Schemas Zod + tipos TypeScript
+services/<domain>.service.ts    → Lógica de negócio + transações Prisma
+controllers/<domain>.controller.ts → Handlers Express (try/catch + next(err))
+routes/<domain>.ts              → Router + middlewares + validação
+```
+
+### Exemplo: Organization Service (método padrão)
+```typescript
+async createOrganization(userId: number, data: CreateOrganizationInput) {
+  return prisma.$transaction(async (tx) => {
+    const organization = await tx.organization.create({ data: {...} });
+    // Cria roles padrão + permissões
+    // Adiciona owner como membro
+    // Cria canal "geral"
+    // Log de auditoria
+    return organization;
+  });
+}
+```
+
+### Regras de Ouro
+1. **Sempre use transações** para operações multi-tabela
+2. **Valide permissões no service** (não só no middleware) — defesa em profundidade
+3. **Retorne DTOs formatados** (não modelos Prisma crus)
+4. **Erros tipados**: `NotFoundError`, `ForbiddenError`, `ConflictError`, `ValidationError`
+5. **Paginação padronizada** via `buildPaginatedResponse` + `paginationSchema`
+6. **Soft delete** onde aplicável (`deletedAt`)
+
+---
+
+## 🗂️ Domínios Implementados (Fases 1-2)
+
+### Fase 1 — Core Acadêmico
+| Domínio | Rotas Principais | Service |
+|---------|------------------|---------|
+| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | `auth.service.ts` |
+| **Profile** | `GET/PATCH /profile`, `GET /profile/:id` | `profile.service.ts` |
+| **Classes** | `CRUD /classes`, `/classes/:id/enroll`, `/classes/:id/students`, `/classes/:id/subjects` | `class.service.ts` |
+| **Subjects** | `CRUD /subjects`, `POST /classes/:id/subjects` | `subject.service.ts` |
+| **Contents** | `CRUD /contents`, presigned URLs para anexos | `content.service.ts` |
+| **Activities** | `CRUD /activities`, publish/unpublish | `activity.service.ts` |
+| **Submissions** | `CRUD /submissions`, grade, feedback, group support | `submission.service.ts` |
+| **Attendance** | `CRUD /attendance`, bulk por sessão | `attendance.service.ts` |
+
+### Fase 2 — Organizações, Canais e Mensagens
+| Domínio | Rotas Principais | Service |
+|---------|------------------|---------|
+| **Organizations** | `CRUD /organizations`, `/organizations/:id/join`, `/organizations/:id/leave` | `organization.service.ts` |
+| **Members** | `GET /organizations/:id/members`, `PATCH/DELETE /organizations/:id/members/:memberId` | (no organization.service) |
+| **Roles** | `CRUD /organizations/:id/roles` + permissões | (no organization.service) |
+| **Invites** | `POST/GET/DELETE /organizations/:id/invites`, `GET /organizations/invites/:token`, `POST /organizations/invites/accept` | (no organization.service) |
+| **Join Requests** | `GET/POST /organizations/:id/join-requests/:requestId` | (no organization.service) |
+| **Channels** | `CRUD /organizations/:id/channels`, `GET /organizations/:id/channels/:channelId` | `channel.service.ts` |
+| **Messages** | `CRUD /organizations/:id/channels/:channelId/messages`, mentions, attachments (presigned) | `message.service.ts` |
+| **Recent** | `GET /organizations/recent` (dashboard cross-org) | `messageService.recentMessages()` |
+
+### Fase 3 — Projetos e Portfólio
+| Domínio | Rotas Principais | Service |
+|---------|------------------|---------|
+| **Projects** | CRUD `/projects`, busca, visibilidade e transferência de propriedade | `project.service.ts` |
+| **Members/Roles** | `/projects/:id/members`, cargos e permissões por membro | `project.service.ts` |
+| **Versions/Files** | `/projects/:id/versions`, arquivos com presigned upload/download e histórico por caminho lógico | `project.service.ts` |
+| **Tasks** | `/projects/:id/tasks`, responsáveis e fluxo de status | `project.service.ts` |
+| **Contributions** | solicitações, revisão, anexos e associação como membro após aceite | `project.service.ts` |
+| **Interactions/History** | likes, favoritos e eventos de auditoria | `project.service.ts` |
+
+---
+
+## 🗄️ Schema Prisma — Modelos Principais (Fase 3+)
+
+> **Todos já modelados** — basta implementar services/controllers/routes seguindo o padrão.
+
+### Projects (`Project`, `ProjectRole`, `ProjectMember`, `ProjectVersion`, `ProjectFile`, `ProjectContributionRequest`, `ProjectTask`, `ProjectLike`, `ProjectFavorite`, `ProjectEvent`)
+
+### Direct Messages (`DirectConversation`, `DirectMessage`, `DirectMessageAttachment`)
+
+### Organization Extras (`OrganizationTask`, `OrganizationTaskAssignee`, `OrganizationEvent`)
+
+### Enums Chave
+```prisma
+enum ProjectVisibility { PRIVATE, ORGANIZATION, PUBLIC }
+enum ProjectMemberStatus { ACTIVE, LEFT, REMOVED }
+enum ProjectContributionStatus { PENDING, ACCEPTED, REJECTED, WITHDRAWN }
+enum WorkItemStatus { TODO, IN_PROGRESS, DONE, CANCELLED }
+```
+
+---
+
+## 🚀 Roadmap Atualizado
+
+### Sprint 1 (2-3 sem) — **Fase 3: Projects & Portfólio** ✅
+| Item | Descrição | Esforço |
+|------|-----------|---------|
+| `ProjectService` | CRUD projeto (pessoal/org), visibility, ownership transfer | ✅ |
+| `ProjectMemberService` | Members, roles, permissions | ✅ |
+| `ProjectVersionService` | Lotes de versão e histórico de arquivos | ✅ |
+| `ProjectFileService` | Upload/download, presigned, logicalPath, isCurrent | ✅ |
+| `ProjectTaskService` | Tasks + assignees, status workflow | ✅ |
+| `ContributionService` | Requests, review, attachments | ✅ |
+| `InteractionService` | Likes, favorites, events/log | ✅ |
+
+**Entregável**: API completa disponível em `/projects`, com versionamento por lotes e arquivos atuais sinalizados por `isCurrent`.
+
+---
+
+### Sprint 2 (1-2 sem) — **Fase 4: Direct Messages**
+| Item | Descrição | Esforço |
+|------|-----------|---------|
+| `DirectConversationService` | Get/create conversation (normaliza userA/userB) | S |
+| `DirectMessageService` | CRUD messages, mentions, attachments | M |
+| `DMController + Routes` | `/conversations`, `/conversations/:id/messages` | S |
+
+**Entregável**: Chat 1:1 entre quaisquer usuários.
+
+---
+
+### Sprint 3 (1 sem) — **Fase 5: Profile Avançado**
+| Item | Descrição |
+|------|-----------|
+| Avatar upload | Presigned URL + storage prefix `avatars/` |
+| Notifications | In-app + email (preferences) |
+| Delete account | Soft delete user + cascade cleanup |
+| Settings | Timezone, language, privacy |
+
+---
+
+### Sprint 4 (1 sem) — **Fase 6: Admin + Qualidade**
+| Item | Descrição |
+|------|-----------|
+| Admin Routes | `/admin/users`, `/admin/organizations`, `/admin/projects` |
+| Rate Limiting | `express-rate-limit` por IP/user |
+| OpenAPI/Swagger | `zod-to-openapi` + Swagger UI |
+| Testes | Vitest + Supertest (unit + integration) |
+| Observabilidade | Structured logs (pino), metrics (prom-client) |
+
+---
+
+## 🧪 Como Testar Localmente
+
+```bash
+# 1. Subir infra
+docker compose up -d postgres redis minio
+
+# 2. Configurar .env (ver .env.example)
+cp apps/api/.env.example apps/api/.env
+
+# 3. Migrar banco
+cd apps/api && npx prisma migrate dev
+
+# 4. Seed (opcional)
+npx tsx prisma/seed.ts
+
+# 5. Rodar API
+npm run dev
+# → http://localhost:3333/health
+```
+
+---
+
+## 📝 Convenções de Código
+
+| Convenção | Regra |
+|-----------|-------|
+| **Naming** | camelCase (vars), PascalCase (types/classes), UPPER_SNAKE (enums/consts) |
+| **Imports** | Absolute paths (`@/lib/prisma`) — configurado no `tsconfig.json` |
+| **Async** | Sempre `async/await` + `try/catch` no controller → `next(err)` |
+| **Validação** | Zod schemas em `lib/validators/`; `validateBody/Params/Query` nos middlewares |
+| **Erros** | Lançar `AppError` subclasses; handler global em `server.ts` |
+| **Prisma** | `include`/`select` explícitos; evitar `findMany` sem `where` |
+| **Transações** | `prisma.$transaction([...])` para multi-write atômico |
+| **Storage** | Sempre `generateStorageKey(prefix, userId, fileName)` + presigned URLs |
+
+---
+
+## 🔗 Referências Rápidas
+
+| Arquivo | Descrição |
+|---------|-----------|
+| `apps/api/prisma/schema.prisma` | Schema completo (50+ models) |
+| `apps/api/src/lib/validators/common.ts` | Paginação, IDs, busca, resposta padronizada |
+| `apps/api/src/middlewares/permissions.ts` | Todos os helpers + middlewares de permissão |
+| `apps/api/src/lib/storage.ts` | S3/R2 helpers (prefixos, presigned, validação) |
+| `apps/api/src/lib/errors.ts` | Hierarquia de erros |
+| `apps/api/src/server.ts` | App bootstrap + rotas registradas |
+| `apps/api/src/routes/projects.ts` | Rotas da Fase 3 |
+
+---
+
+## ❓ Decisões de Arquitetura (ADRs Implícitos)
+
+1. **RBAC híbrido**: Roles globais (user) + Roles contextuais (org/project) com permissões granulares
+2. **Soft delete** via `deletedAt` em orgs, projetos, canais, mensagens
+3. **Presigned URLs** para todos uploads (serverless-friendly, sem proxy de arquivos)
+4. **Canal "geral" auto-criado** em toda organização
+5. **Auditoria via Events**: `OrganizationEvent`, `ProjectEvent` (JSON details)
+6. **Versões de projeto** = snapshot de arquivos (`isCurrent` flag + `ProjectVersion`)
+7. **DMs normalizados**: `userAId < userBId` sempre (única conversação por par)
+
+---
+
+## 🎯 Próximos Passos Imediatos
+
+> Para a IA que assumir o desenvolvimento:
+
+1. **Comece pela Fase 4 (Direct Messages)** — próximo domínio do roadmap
+2. Siga os padrões de validação, services, controllers e routes já aplicados nas fases anteriores
+3. Execute `npm run typecheck --workspace=api` e os testes da API após mudanças
+
+---
+
+> **Nota**: Este documento deve ser atualizado a cada fase concluída. A IA que o ler tem contexto total para continuar sem retrabalho.
