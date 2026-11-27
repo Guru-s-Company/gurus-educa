@@ -1,6 +1,4 @@
 .lesson-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem);
   overflow: hidden;
   background: var(--color-secondary-background);
   border: 3px solid var(--color-border);
@@ -169,76 +167,9 @@
   outline-offset: 3px;
 }
 
-.lesson-hero__ring {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: var(--spacing-md);
-  background: var(--verde-suave);
-  border-inline-start: 3px solid var(--color-border);
-  text-align: center;
-}
-
-.lesson-hero__ring-track {
-  display: grid;
-  place-items: center;
-  width: 7rem;
-  height: 7rem;
-  border: 3px solid var(--color-border);
-  border-radius: 50%;
-  background: conic-gradient(
-    var(--verde-forte) calc(var(--lesson-hero-progress, 0) * 1%),
-    var(--apoio) 0
-  );
-}
-
-.lesson-hero__ring-value {
-  display: grid;
-  place-items: center;
-  width: 5rem;
-  height: 5rem;
-  border: 3px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-secondary-background);
-  color: var(--roxo-forte);
-  font-size: 1.35rem;
-  font-weight: 900;
-}
-
-.lesson-hero__ring-label {
-  margin: 0;
-  color: var(--verde-forte);
-  font-size: 0.72rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* No tema escuro, o verde claro exige texto escuro para contraste. */
-.dark .lesson-hero__ring-value {
-  color: var(--color-foreground);
-}
-
-.dark .lesson-hero__ring-label {
-  color: var(--color-border);
-}
-
 @keyframes lesson-hero-pulse {
   50% {
     opacity: 0.35;
-  }
-}
-
-@media (max-width: 640px) {
-  .lesson-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lesson-hero__ring {
-    border-inline-start: 0;
-    border-top: 3px solid var(--color-border);
   }
 }
 
