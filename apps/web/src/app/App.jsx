@@ -9,6 +9,8 @@ import Register from "../features/auth/pages/RegisterPage";
 import Courses from "../features/courses/pages/CoursesPage";
 import Lessons from "../features/lessons/pages/LessonsPage";
 import Achievements from "../features/achievements/pages/AchievementsPage";
+import Attendance from "../features/attendance/pages/AttendancePage";
+import AttendanceSession from "../features/attendance/pages/AttendanceSessionPage";
 import CommunityServer from "../features/community/pages/CommunityServerPage";
 
 function App() {
@@ -25,6 +27,8 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/cursos" element={<Courses />} />
             <Route path="/aulas" element={<Lessons />} />
+            <Route path="/chamadas" element={<Attendance />} />
+            <Route path="/chamadas/:sessionId" element={<AttendanceSession />} />
             <Route path="/comunidades" element={<Community />} />
             <Route path="/comunidades/:communityId" element={<CommunityServer />} />
             <Route path="/conquistas" element={<Achievements />} />

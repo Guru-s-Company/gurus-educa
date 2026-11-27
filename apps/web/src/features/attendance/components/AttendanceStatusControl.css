@@ -1,0 +1,58 @@
+.attendance-status-control {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px;
+  background: var(--color-apoio);
+  border: 3px solid var(--color-border);
+  border-radius: 40px;
+
+  &__option {
+    padding: 8px 12px;
+    background: transparent;
+    color: var(--color-foreground);
+    border: 2px solid transparent;
+    border-radius: 40px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      border-color var(--duration-fast) var(--easing-standard),
+      transform var(--duration-fast) var(--easing-spring);
+
+    &:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    &.is-selected {
+      background: var(--color-secondary-background);
+      border-color: var(--color-border);
+      box-shadow: 3px 3px 0 var(--color-border);
+    }
+
+    &--present.is-selected {
+      background: var(--color-verde-suave);
+      color: var(--color-verde-forte);
+    }
+
+    &--absent.is-selected {
+      background: color-mix(in srgb, var(--color-perigo) 16%, var(--color-secondary-background));
+      color: var(--color-perigo);
+    }
+
+    &--justified_absence.is-selected {
+      background: var(--color-aviso);
+      color: var(--color-foreground);
+    }
+  }
+}

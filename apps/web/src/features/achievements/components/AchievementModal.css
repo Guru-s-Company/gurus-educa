@@ -1,0 +1,316 @@
+.achievement-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(14 10 24 / 72%);
+  backdrop-filter: blur(7px);
+  animation: achievement-modal-fade-in 180ms ease both;
+}
+
+.achievement-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 34rem);
+  max-height: min(88dvh, 48rem);
+  overflow: hidden;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  border: 3px solid var(--color-border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-base);
+  outline: none;
+  animation: achievement-modal-enter 260ms var(--easing-spring) both;
+
+  .achievement-modal__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.4rem 1.5rem;
+    border-bottom: 2px solid var(--color-border);
+    background: var(--color-secondary-background);
+
+    h2 {
+      margin: 0.2rem 0 0;
+      font-size: clamp(1.3rem, 3vw, 1.7rem);
+      line-height: 1.15;
+      font-weight: 800;
+    }
+  }
+
+  .achievement-modal__eyebrow {
+    color: var(--color-roxo-forte);
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .achievement-modal__close {
+    display: grid;
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    color: inherit;
+    background: var(--color-background);
+    border: 2px solid var(--color-border);
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--easing-spring),
+      background-color var(--duration-fast) var(--easing-standard),
+      box-shadow var(--duration-fast) var(--easing-standard);
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      background: var(--color-verde-suave);
+      box-shadow: 3px 3px 0 var(--color-border);
+    }
+
+    &:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-roxo-forte);
+      outline-offset: 3px;
+    }
+  }
+
+  .achievement-modal__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.4rem 1.5rem;
+    overflow-y: auto;
+  }
+
+  .achievement-modal__description {
+    margin: 0;
+    color: var(--color-texto-secundario);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .achievement-modal__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+
+    div {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--color-secondary-background);
+      border: 2px solid var(--color-border);
+      border-radius: 0.75rem;
+    }
+
+    dt {
+      color: var(--color-texto-auxiliar);
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    dd {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+  }
+
+  .achievement-modal__progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .achievement-modal__progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    span {
+      color: var(--color-texto-auxiliar);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    strong {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+  }
+
+  .achievement-modal__secret,
+  .achievement-modal__hint {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.7rem 0.85rem;
+    color: var(--color-foreground);
+    background: var(--color-apoio);
+    border: 2px solid var(--color-border);
+    border-radius: 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .achievement-modal__secret {
+    background: var(--color-aviso);
+  }
+
+  .achievement-modal__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1.15rem 1.5rem;
+    border-top: 2px solid var(--color-border);
+    background: var(--color-secondary-background);
+  }
+
+  .achievement-modal__primary-button,
+  .achievement-modal__secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.8rem;
+    padding: 0.6rem 1.1rem;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 900;
+    border: 2px solid var(--color-border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--easing-spring),
+      box-shadow var(--duration-fast) var(--easing-standard),
+      background-color var(--duration-fast) var(--easing-standard);
+
+    &:focus-visible {
+      outline: 3px solid var(--color-roxo-forte);
+      outline-offset: 3px;
+    }
+
+    &:disabled,
+    &[aria-disabled="true"] {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  .achievement-modal__primary-button {
+    color: var(--color-foreground);
+    background: var(--color-verde);
+    box-shadow: 4px 4px 0 var(--color-border);
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--color-border);
+    }
+
+    &:active {
+      transform: translate(4px, 4px);
+      box-shadow: none;
+    }
+  }
+
+  .achievement-modal__secondary-button {
+    color: var(--color-foreground);
+    background: var(--color-secondary-background);
+    box-shadow: 4px 4px 0 var(--color-border);
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      background: var(--color-apoio);
+      box-shadow: 6px 6px 0 var(--color-border);
+    }
+
+    &:active {
+      transform: translate(4px, 4px);
+      box-shadow: none;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .achievement-modal__backdrop {
+    align-items: end;
+    padding: 0.55rem;
+  }
+
+  .achievement-modal {
+    width: 100%;
+    max-height: 94dvh;
+    border-radius: 1rem;
+
+    .achievement-modal__header {
+      padding: 1.1rem 1rem;
+    }
+
+    .achievement-modal__body {
+      padding: 1rem;
+      gap: 0.9rem;
+    }
+
+    .achievement-modal__facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .achievement-modal__footer {
+      flex-direction: column;
+      padding: 1rem;
+
+      .achievement-modal__primary-button,
+      .achievement-modal__secondary-button {
+        width: 100%;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-modal__backdrop,
+  .achievement-modal {
+    animation-duration: 1ms;
+  }
+
+  .achievement-modal {
+    .achievement-modal__close,
+    .achievement-modal__primary-button,
+    .achievement-modal__secondary-button {
+      transition: none;
+    }
+  }
+}
+
+@keyframes achievement-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes achievement-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

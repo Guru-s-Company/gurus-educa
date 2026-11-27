@@ -5,7 +5,7 @@
   min-height: 0;
   overflow: hidden;
   gap: var(--spacing-lg);
-  grid-template-columns: 20% 1fr;
+  grid-template-columns: 15% 2fr;
   grid-template-rows: 10% 1fr;
   grid-template-areas:
     "sidebar header"

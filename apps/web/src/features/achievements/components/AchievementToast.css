@@ -1,0 +1,97 @@
+.achievement-toast {
+  position: fixed;
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: min(100% - 2rem, 24rem);
+  padding: 0.85rem 1rem;
+  color: var(--color-foreground);
+  background: var(--color-secondary-background);
+  border: 3px solid var(--color-border);
+  border-radius: 0.9rem;
+  box-shadow: var(--shadow-base);
+  animation: achievement-toast-enter 260ms var(--easing-spring) both;
+
+  .achievement-toast__icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    color: var(--color-main-foreground);
+    background: var(--color-roxo);
+    border: 2px solid var(--color-border);
+    border-radius: 0.7rem;
+  }
+
+  .achievement-toast__icon--success {
+    background: var(--color-verde);
+  }
+
+  .achievement-toast__icon--error {
+    background: var(--color-perigo);
+    color: var(--color-secondary-background);
+  }
+
+  .achievement-toast__message {
+    flex: 1;
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+
+  .achievement-toast__close {
+    display: grid;
+    flex: 0 0 auto;
+    width: 1.9rem;
+    height: 1.9rem;
+    place-items: center;
+    color: inherit;
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 0.55rem;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      border-color var(--duration-fast) var(--easing-standard);
+
+    &:hover {
+      background: var(--color-apoio);
+      border-color: var(--color-border);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-roxo-forte);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .achievement-toast {
+    right: var(--spacing-sm);
+    bottom: var(--spacing-sm);
+    left: var(--spacing-sm);
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-toast {
+    animation-duration: 1ms;
+  }
+}
+
+@keyframes achievement-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

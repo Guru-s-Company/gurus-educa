@@ -1,0 +1,43 @@
+.attendance-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  text-align: center;
+  background: var(--color-secondary-background);
+  border: 3px dashed var(--color-borda-forte);
+  border-radius: var(--radius-base);
+
+  strong {
+    font-size: 1.05rem;
+    color: var(--color-foreground);
+  }
+
+  span {
+    max-width: 48ch;
+    color: var(--color-texto-secundario);
+    font-size: 0.88rem;
+  }
+
+  &--error {
+    border-style: solid;
+    border-color: var(--color-perigo);
+    background: color-mix(in srgb, var(--color-perigo) 10%, var(--color-secondary-background));
+  }
+
+  &__spinner {
+    animation: attendance-spin 900ms linear infinite;
+  }
+
+  &__action {
+    width: auto;
+    margin-top: var(--spacing-sm);
+  }
+}
+
+@keyframes attendance-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

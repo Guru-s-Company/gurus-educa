@@ -1,0 +1,50 @@
+.attendance-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--color-secondary-background);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-base);
+
+  &__search {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  &__field {
+    flex: 0 1 13rem;
+    min-width: 0;
+  }
+
+  &__reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 10px 14px;
+    background: transparent;
+    color: var(--color-foreground);
+    border: 3px solid var(--color-border);
+    border-radius: 40px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      transform var(--duration-fast) var(--easing-spring);
+
+    &:hover {
+      background: var(--color-apoio);
+    }
+
+    &:active {
+      transform: translate(2px, 2px);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-ring);
+      outline-offset: 2px;
+    }
+  }
+}

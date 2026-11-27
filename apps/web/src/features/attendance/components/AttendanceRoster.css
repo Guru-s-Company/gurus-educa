@@ -1,0 +1,98 @@
+.attendance-roster {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  &__toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+  }
+
+  &__search {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  &__chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--color-secondary-background);
+    color: var(--color-foreground);
+    border: 3px solid var(--color-border);
+    border-radius: 40px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--easing-spring),
+      box-shadow var(--duration-fast) var(--easing-standard);
+
+    &:hover {
+      transform: translate(-1px, -1px);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-ring);
+      outline-offset: 2px;
+    }
+
+    &.is-active {
+      background: var(--color-roxo);
+      color: var(--color-main-foreground);
+      box-shadow: var(--shadow-base);
+    }
+  }
+
+  &__chip-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  &__empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: var(--spacing-lg);
+    background: var(--color-secondary-background);
+    border: 3px dashed var(--color-borda-forte);
+    border-radius: var(--radius-base);
+    color: var(--color-texto-secundario);
+  }
+
+  &__clear {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--color-roxo-forte);
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--color-texto-secundario);
+  }
+}

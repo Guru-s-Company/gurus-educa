@@ -1,0 +1,107 @@
+.achievement-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 16rem;
+  padding: var(--spacing-xl);
+  text-align: center;
+  background: var(--color-secondary-background);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-base);
+
+  > svg {
+    color: var(--color-roxo-forte);
+  }
+
+  strong {
+    font-size: 1.05rem;
+  }
+
+  span {
+    max-width: 26rem;
+    color: var(--color-texto-secundario);
+    font-size: 0.9rem;
+  }
+}
+
+.achievement-state--error > svg {
+  color: var(--color-perigo);
+}
+
+.achievement-state__action {
+  width: auto;
+  margin-top: 0.4rem;
+}
+
+.achievement-state__spinner {
+  animation: achievement-state-spin 900ms linear infinite;
+}
+
+.achievement-state__skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-md);
+  width: 100%;
+  margin-top: var(--spacing-md);
+
+  span {
+    height: 9rem;
+    background: var(--color-apoio);
+    border: 3px solid var(--color-border);
+    border-radius: var(--radius-base);
+    animation: achievement-state-pulse 1.2s ease-in-out infinite;
+  }
+
+  span:nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  span:nth-child(3) {
+    animation-delay: 240ms;
+  }
+
+  span:nth-child(4) {
+    animation-delay: 360ms;
+  }
+}
+
+@media (max-width: 1200px) {
+  .achievement-state__skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .achievement-state__skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-state__spinner {
+    animation-duration: 2s;
+  }
+
+  .achievement-state__skeleton span {
+    animation: none;
+  }
+}
+
+@keyframes achievement-state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes achievement-state-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}

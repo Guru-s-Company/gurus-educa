@@ -1,0 +1,239 @@
+.achievement-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  height: 100%;
+  min-height: 21rem; /* todos os cards com a mesma altura, independente do conteúdo */
+  padding: var(--spacing-md);
+  background: var(--color-secondary-background);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-base);
+  box-shadow: 4px 4px 0 var(--color-border);
+  transition:
+    transform var(--duration-fast) var(--easing-spring),
+    box-shadow var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--color-border);
+  }
+
+  &:has(.achievement-card__details:focus-visible),
+  &:has(.achievement-card__pin:focus-visible) {
+    outline: 3px solid var(--color-roxo-forte);
+    outline-offset: 3px;
+  }
+
+  /* --- Raridade --- */
+  &.achievement-card--comum {
+    background: var(--color-apoio);
+  }
+
+  &.achievement-card--rara {
+    background: var(--color-verde-suave);
+  }
+
+  &.achievement-card--epica {
+    background: var(--color-roxo-suave);
+  }
+
+  &.achievement-card--lendaria {
+    background: var(--color-aviso);
+  }
+
+  /* --- Estados --- */
+  &.achievement-card--bloqueada {
+    background: var(--color-secondary-background);
+    opacity: 0.85;
+
+    .achievement-card__title {
+      color: var(--color-texto-secundario);
+    }
+
+    .achievement-card__icon {
+      color: var(--color-texto-auxiliar);
+      background: var(--color-apoio);
+    }
+  }
+
+  &.achievement-card--secreta {
+    background: var(--color-secondary-background);
+
+    .achievement-card__badge {
+      color: var(--color-foreground);
+      background: var(--color-aviso);
+    }
+  }
+
+  .achievement-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .achievement-card__icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    color: var(--color-main-foreground);
+    background: var(--color-roxo);
+    border: 2px solid var(--color-border);
+    border-radius: 0.75rem;
+  }
+
+  .achievement-card--rara .achievement-card__icon {
+    background: var(--color-verde);
+  }
+
+  .achievement-card--epica .achievement-card__icon {
+    background: var(--color-roxo-forte);
+    color: var(--color-secondary-background);
+  }
+
+  .achievement-card--lendaria .achievement-card__icon {
+    background: var(--color-aviso);
+  }
+
+  .achievement-card--bloqueada .achievement-card__icon {
+    background: var(--color-apoio);
+  }
+
+  .achievement-card__badge {
+    padding: 0.2rem 0.6rem;
+    color: var(--color-main-foreground);
+    background: var(--color-roxo);
+    border: 2px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .achievement-card--rara .achievement-card__badge {
+    background: var(--color-verde);
+  }
+
+  .achievement-card--epica .achievement-card__badge {
+    background: var(--color-roxo-forte);
+    color: var(--color-secondary-background);
+  }
+
+  .achievement-card--lendaria .achievement-card__badge {
+    background: var(--color-aviso);
+  }
+
+  .achievement-card--bloqueada .achievement-card__badge {
+    background: var(--color-apoio);
+    color: var(--color-texto-secundario);
+  }
+
+  .achievement-card__title {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+
+  .achievement-card__description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    margin: 0;
+    color: var(--color-texto-secundario);
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .achievement-card__category {
+    align-self: flex-start;
+    margin: 0;
+    padding: 0.15rem 0.6rem;
+    color: var(--color-texto-secundario);
+    background: var(--color-secondary-background);
+    border: 1.5px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+  }
+
+  .achievement-card__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: auto;
+    padding-top: 0.4rem;
+  }
+
+  .achievement-card__status {
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  .achievement-card__xp {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .achievement-card__counter {
+    color: var(--color-texto-secundario);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .achievement-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding-top: 0.2rem;
+  }
+
+  .achievement-card__details,
+  .achievement-card__pin {
+    padding: 0.3rem 0.75rem;
+    color: var(--color-foreground);
+    background: var(--color-secondary-background);
+    border: 2px solid var(--color-border);
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--easing-spring),
+      background-color var(--duration-fast) var(--easing-standard);
+
+    &:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 3px 3px 0 var(--color-border);
+    }
+
+    &:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-roxo-forte);
+      outline-offset: 3px;
+    }
+  }
+
+  .achievement-card__pin {
+    color: var(--color-roxo-forte);
+    background: transparent;
+    border-color: var(--color-roxo-forte);
+
+    &:hover {
+      color: var(--color-main-foreground);
+      background: var(--color-roxo-forte);
+    }
+  }
+}

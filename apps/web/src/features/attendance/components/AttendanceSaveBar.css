@@ -1,0 +1,119 @@
+.attendance-save-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  flex-wrap: wrap;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--color-secondary-background);
+  border-top: 3px solid var(--color-border);
+  border-radius: 0 0 var(--radius-base) var(--radius-base);
+  box-shadow: 0 -4px 0 var(--border);
+
+  &__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    color: var(--color-texto-secundario);
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+  }
+
+  &__pending {
+    color: var(--color-perigo);
+    font-weight: 700;
+  }
+
+  &__dirty {
+    font-weight: 900;
+    color: var(--color-roxo-forte);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+
+  &__notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    border-radius: 20px;
+    border: 2px solid var(--color-border);
+    font-weight: 700;
+
+    &.attendance-save-bar__notice--success {
+      background: var(--color-verde-suave);
+      color: var(--color-verde-forte);
+    }
+
+    &.attendance-save-bar__notice--error {
+      background: color-mix(in srgb, var(--color-perigo) 14%, var(--color-secondary-background));
+      color: var(--color-perigo);
+      border-color: var(--color-perigo);
+    }
+
+    &.attendance-save-bar__notice--info {
+      background: var(--color-roxo-suave);
+      color: var(--color-roxo-forte);
+    }
+  }
+
+  &__save {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 12px 20px;
+    background: var(--color-roxo);
+    color: var(--color-main-foreground);
+    border: 3px solid var(--color-border);
+    border-radius: 40px;
+    font-weight: 900;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-base);
+    transition:
+      transform var(--duration-fast) var(--easing-spring),
+      box-shadow var(--duration-fast) var(--easing-standard);
+
+    &:hover:not(:disabled) {
+      transform: translate(-2px, -2px);
+    }
+
+    &:active:not(:disabled) {
+      transform: translate(4px, 4px);
+      box-shadow: var(--shadow-active);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  &__spinner {
+    animation: attendance-spin 900ms linear infinite;
+  }
+}
+
+@keyframes attendance-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
