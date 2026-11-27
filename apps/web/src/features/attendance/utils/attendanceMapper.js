@@ -112,6 +112,7 @@ export function normalizeSession(raw) {
     classSubjectId: raw?.classSubjectId ?? null,
     classSubjectName: raw?.classSubjectName ?? null,
     meetingUrl: raw?.meetingUrl ?? null,
+    recordingUrl: raw?.recordingUrl ?? null,
     attendanceCount: raw?._count?.attendances ?? raw?.attendanceCount ?? null,
   };
 }
