@@ -453,15 +453,15 @@ Estrutura:
 .component {
   /* Bloco */
 
-  &__element {
+  .component__element {
     /* Elemento */
 
-    &--modifier {
+    .component__element--modifier {
       /* Modificador */
     }
   }
 
-  &--modifier {
+  .component--modifier {
     /* Modificador do bloco */
   }
 }
