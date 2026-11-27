@@ -93,11 +93,7 @@ export default function AchievementsPage() {
             onOpenDetails={handleOpenDetails}
           />
 
-          <AchievementFilters
-            filters={filters}
-            onFiltersChange={updateFilters}
-            onResetFilters={resetFilters}
-          />
+          
 
           {filteredAchievements.length === 0 ? (
             <AchievementState
