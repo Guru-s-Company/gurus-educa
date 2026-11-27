@@ -1,0 +1,117 @@
+.calls-calendar {
+  min-height: 18.5rem;
+}
+
+.calls-calendar__header,
+.calls-calendar__navigation {
+  display: flex;
+  align-items: center;
+}
+
+.calls-calendar__header {
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.calls-calendar__navigation {
+  gap: 0.35rem;
+}
+
+.calls-calendar__month-button {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  color: var(--roxo-forte);
+  background: var(--roxo-suave);
+  border: 2px solid var(--color-border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.calls-calendar__month-button:hover {
+  background: var(--verde);
+}
+
+.calls-calendar__month-button:focus-visible,
+.calls-calendar__day:focus-visible {
+  outline: 3px solid var(--roxo-forte);
+  outline-offset: 2px;
+}
+
+.calls-calendar__month {
+  margin: -0.25rem 0 0;
+  color: var(--texto-secundario);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.calls-calendar__weekdays,
+.calls-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.calls-calendar__weekdays {
+  color: var(--texto-auxiliar);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+.calls-calendar__day,
+.calls-calendar__blank {
+  aspect-ratio: 1;
+}
+
+.calls-calendar__day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--texto-auxiliar);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.calls-calendar__day:disabled {
+  cursor: default;
+}
+
+.calls-calendar__day--has-calls {
+  color: var(--color-foreground);
+  background: var(--roxo-suave);
+  border-color: var(--color-border);
+  cursor: pointer;
+}
+
+.calls-calendar__day--has-calls:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--color-border);
+}
+
+.calls-calendar__day.is-selected {
+  color: var(--color-border);
+  background: var(--verde);
+  box-shadow: 2px 2px 0 var(--color-border);
+}
+
+.calls-calendar__day-mark {
+  position: absolute;
+  bottom: 0.2rem;
+  width: 0.25rem;
+  height: 0.25rem;
+  background: var(--roxo-forte);
+  border-radius: 50%;
+}
+
