@@ -269,7 +269,8 @@
 
 /* As views Aulas e Chamadas rolam dentro do conteúdo do servidor. */
 .community-server__content.community-server__lessons-content,
-.community-server__content.community-server__attendance-content {
+.community-server__content.community-server__attendance-content,
+.community-server__content.community-server__contents-content {
   display: block;
   overflow-y: auto;
 }

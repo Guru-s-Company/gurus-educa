@@ -12,6 +12,7 @@ import AttendanceSessionPage from "../../attendance/pages/AttendanceSessionPage"
 import "./CommunityServerPage.css";
 import Message from "../../../app/components/ui/Message/Message";
 import Schedule from "../../../app/components/ui/Schedule/Schedule";
+import CommunityContents from "../components/CommunityContents";
 
 export default function CommunityServerPage() {
   const { communityId } = useParams();
@@ -105,6 +106,8 @@ export default function CommunityServerPage() {
             <LessonsPage embedded community={community} />
           </main>
         </>
+      ) : selectedMenu === "content" ? (
+        <><CommunityHeader title={community.title} /><main className="community-server__content community-server__contents-content"><CommunityContents /></main></>
       ) : (
         <>
           <CommunityHeader title={community.title} />

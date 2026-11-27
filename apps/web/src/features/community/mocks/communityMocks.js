@@ -15,7 +15,7 @@ export const menuItems = [
   { id: "calls", label: "Chamadas" },
   { id: "classes", label: "Aulas" },
   { id: "schedule", label: "Cronograma" },
-  { id: "content", label: "Conteúdo" },
+  { id: "content", label: "Conteúdos" },
   { id: "support", label: "Suporte" },
 ];
 
