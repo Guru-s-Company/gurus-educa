@@ -130,11 +130,18 @@
 
     /* Rota atual (NavLink marca com .active) */
     &.active {
-      background-color: var(--color-roxo);
-      box-shadow: var(--shadow-size) var(--shadow-size) 0 var(--color-border);
+      background-color: var(--color-verde);
+
+      &:hover{
+        background-color: var(--color-verde);
+
+        .sidebar-icon {
+          background-color: var(--color-verde);
+        }
+      }
 
       .sidebar-icon {
-        background-color: var(--color-secondary-background);
+        background-color: var(--color-verde);
       }
     }
 
