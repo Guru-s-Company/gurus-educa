@@ -39,7 +39,9 @@
   .next-achievement__progress-box {
     display: flex;
     flex: 0 1 22rem;
-    flex-direction: column;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
     gap: 0.5rem;
     min-width: 0;
 
@@ -61,6 +63,7 @@
     border: 2px solid var(--color-border);
     border-radius: 999px;
     font: inherit;
+    text-wrap: nowrap;
     font-size: 0.78rem;
     font-weight: 800;
     cursor: pointer;
