@@ -137,17 +137,17 @@
 }
 
 .lessons-board__group {
-  display: grid;
-  grid-template-columns: minmax(6.5rem, 8rem) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-md);
-  align-items: start;
 }
 
 .lessons-board__group-title {
+  align-self: flex-start;
   margin: 0;
   padding: 0.55rem 0.65rem;
-  color: var(--roxo-forte);
-  background: var(--roxo-suave);
+  color: var(--color-border);
+  background: var(--verde);
   border: 2px solid var(--color-border);
   border-radius: 10px;
   box-shadow: 3px 3px 0 var(--color-border);
@@ -160,41 +160,12 @@
 }
 
 .lessons-board__items {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
   margin: 0;
-  padding: 0 0 0 1.15rem;
+  padding: 0;
   list-style: none;
-}
-
-.lessons-board__items::before {
-  position: absolute;
-  top: 0.6rem;
-  bottom: 0.6rem;
-  left: 0.25rem;
-  width: 2px;
-  background: var(--main);
-  content: "";
-}
-
-.lessons-board__items > li {
-  position: relative;
-}
-
-.lessons-board__items > li::before {
-  position: absolute;
-  z-index: 1;
-  top: 1.05rem;
-  left: -1.18rem;
-  width: 0.72rem;
-  height: 0.72rem;
-  box-sizing: border-box;
-  background: var(--verde);
-  border: 2px solid var(--color-border);
-  border-radius: 50%;
-  content: "";
 }
 
 .lessons-board__row {
@@ -234,18 +205,6 @@
 
 .lessons-board__row--cancelled {
   opacity: 0.72;
-}
-
-.lessons-board__items > li:has(.lessons-board__row--postponed)::before {
-  background: var(--aviso);
-}
-
-.lessons-board__items > li:has(.lessons-board__row--completed)::before {
-  background: var(--verde);
-}
-
-.lessons-board__items > li:has(.lessons-board__row--cancelled)::before {
-  background: var(--perigo);
 }
 
 .lessons-board__row--cancelled .lessons-board__row-title {
@@ -343,12 +302,12 @@
   }
 
   .lessons-board__group {
-    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-sm);
   }
 
   .lessons-board__group-title {
     width: fit-content;
+    margin-inline-start: 0;
   }
 
   .lessons-board__row {
