@@ -7,6 +7,8 @@ import CommunityHeader from "../components/CommunityHeader";
 import CommunitySidebar from "../components/CommunitySidebar";
 import MessageComposer from "../components/MessageComposer";
 import LessonsPage from "../../lessons/pages/LessonsPage";
+import AttendancePage from "../../attendance/pages/AttendancePage";
+import AttendanceSessionPage from "../../attendance/pages/AttendanceSessionPage";
 import "./CommunityServerPage.css";
 import Message from "../../../app/components/ui/Message/Message";
 import Schedule from "../../../app/components/ui/Schedule/Schedule";
@@ -16,6 +18,7 @@ export default function CommunityServerPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const community = getCommunityById(communityId);
   const requestedSection = searchParams.get("secao");
+  const selectedSessionId = searchParams.get("chamada");
   const [selectedMenu, setSelectedMenu] = useState(
     menuItems.some((item) => item.id === requestedSection)
       ? requestedSection
@@ -27,6 +30,7 @@ export default function CommunityServerPage() {
     setSelectedMenu(menuId);
 
     const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("chamada");
     if (menuId === menuItems[0].id) {
       nextParams.delete("secao");
     } else {
@@ -85,6 +89,13 @@ export default function CommunityServerPage() {
                 });
               }}
             />
+          </main>
+        </>
+      ) : selectedMenu === "calls" ? (
+        <>
+          <CommunityHeader title={community.title} />
+          <main className="community-server__content community-server__attendance-content">
+            {selectedSessionId ? <AttendanceSessionPage /> : <AttendancePage />}
           </main>
         </>
       ) : selectedMenu === "classes" ? (
