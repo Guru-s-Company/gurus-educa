@@ -1,77 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../app/providers/AuthContext";
 import { attendanceService } from "../services/attendanceService";
-import { buildRoster, SESSION_STATUS } from "../utils/attendanceMapper";
-import {
-  computeOverviewStats,
-  computeRosterStats,
-  filterRoster,
-} from "../utils/attendanceStats";
-import { isUpcoming, toDate } from "../../lessons/utils/lessonDate";
-
-export const ATTENDANCE_OVERVIEW_FILTERS = Object.freeze({
-  search: "",
-  status: "all",
-  classSubjectId: "",
-});
-
-export const ATTENDANCE_ROSTER_FILTERS = Object.freeze({
-  search: "",
-  status: "all",
-});
+import { SESSION_STATUS } from "../utils/attendanceMapper";
+import { toDate } from "../../lessons/utils/lessonDate";
 
 function compareByStartDesc(a, b) {
   return (toDate(b.scheduledStart)?.getTime() ?? 0) - (toDate(a.scheduledStart)?.getTime() ?? 0);
-}
-
-function filterSessions(sessions, filters) {
-  const term = filters.search.trim().toLowerCase();
-
-  return sessions
-    .filter((session) => {
-      if (term && !session.title.toLowerCase().includes(term)) {
-        return false;
-      }
-
-      if (filters.status && filters.status !== "all" && session.status !== filters.status) {
-        return false;
-      }
-
-      if (filters.classSubjectId && String(session.classSubjectId) !== filters.classSubjectId) {
-        return false;
-      }
-
-      return true;
-    })
-    .sort(compareByStartDesc);
-}
-
-function getNextSession(sessions) {
-  const upcoming = sessions.filter(
-    (session) =>
-      (session.status === SESSION_STATUS.SCHEDULED || session.status === SESSION_STATUS.POSTPONED) &&
-      isUpcoming(session.scheduledStart),
-  );
-
-  return upcoming
-    .slice()
-    .sort((a, b) => (toDate(a.scheduledStart)?.getTime() ?? 0) - (toDate(b.scheduledStart)?.getTime() ?? 0))[0] ?? null;
-}
-
-function getSubjectOptions(sessions) {
-  const subjects = new Map();
-
-  sessions.forEach((session) => {
-    if (session.classSubjectId == null) {
-      return;
-    }
-
-    subjects.set(String(session.classSubjectId), session.classSubjectName ?? "Sem matéria");
-  });
-
-  return [...subjects.entries()]
-    .map(([value, label]) => ({ value, label }))
-    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function useAttendance() {
@@ -79,11 +13,9 @@ export function useAttendance() {
   const [classes, setClasses] = useState([]);
   const [selectedClassId, setSelectedClassId] = useState("");
   const [sessions, setSessions] = useState([]);
-  const [students, setStudents] = useState([]);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [filters, setFilters] = useState(ATTENDANCE_OVERVIEW_FILTERS);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,17 +30,13 @@ export function useAttendance() {
           signal: controller.signal,
         });
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
         setClasses(result);
         setSelectedClassId((current) => current || String(result[0]?.id ?? ""));
         setStatus("success");
       } catch (err) {
-        if (!active || controller.signal.aborted) {
-          return;
-        }
+        if (!active || controller.signal.aborted) return;
 
         setError(err);
         setStatus("error");
@@ -125,49 +53,35 @@ export function useAttendance() {
 
   useEffect(() => {
     if (!selectedClassId) {
-      // Limpeza adiada: evita setState síncrono no corpo do effect.
-      queueMicrotask(() => {
-        setSessions([]);
-        setStudents([]);
-      });
+      queueMicrotask(() => setSessions([]));
       return;
     }
 
     const controller = new AbortController();
     let active = true;
 
-    async function loadClassData() {
+    async function loadSessions() {
       setStatus("loading");
       setError(null);
 
       try {
-        const [studentList, sessionList] = await Promise.all([
-          attendanceService.getStudents(accessToken, selectedClassId, {
-            signal: controller.signal,
-          }),
-          attendanceService.getSessions(accessToken, selectedClassId, {
-            signal: controller.signal,
-          }),
-        ]);
+        const result = await attendanceService.getSessions(accessToken, selectedClassId, {
+          signal: controller.signal,
+        });
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
-        setStudents(studentList);
-        setSessions(sessionList);
+        setSessions(result);
         setStatus("success");
       } catch (err) {
-        if (!active || controller.signal.aborted) {
-          return;
-        }
+        if (!active || controller.signal.aborted) return;
 
         setError(err);
         setStatus("error");
       }
     }
 
-    loadClassData();
+    loadSessions();
 
     return () => {
       active = false;
@@ -175,94 +89,31 @@ export function useAttendance() {
     };
   }, [accessToken, selectedClassId, reloadKey]);
 
-  const selectedClass = useMemo(
-    () => classes.find((item) => String(item.id) === String(selectedClassId)) ?? null,
-    [classes, selectedClassId],
+  const pastSessions = useMemo(
+    () =>
+      sessions
+        .filter((session) => session.status === SESSION_STATUS.COMPLETED)
+        .sort(compareByStartDesc),
+    [sessions],
   );
-
-  const filteredSessions = useMemo(() => filterSessions(sessions, filters), [sessions, filters]);
-  const nextSession = useMemo(() => getNextSession(sessions), [sessions]);
-  const subjects = useMemo(() => getSubjectOptions(sessions), [sessions]);
-  const stats = useMemo(() => computeOverviewStats({ students, sessions }), [students, sessions]);
-
-  const hasActiveFilters =
-    filters.search !== "" || filters.status !== "all" || filters.classSubjectId !== "";
-
-  function updateFilters(patch) {
-    setFilters((current) => ({ ...current, ...patch }));
-  }
-
-  function resetFilters() {
-    setFilters(ATTENDANCE_OVERVIEW_FILTERS);
-  }
 
   return {
     classes,
     selectedClassId,
     setSelectedClassId,
-    selectedClass,
-    students,
-    sessions,
-    filteredSessions,
-    nextSession,
-    subjects,
-    stats,
-    filters,
-    updateFilters,
-    resetFilters,
-    hasActiveFilters,
+    sessions: pastSessions,
     status,
     error,
     reload: () => setReloadKey((key) => key + 1),
   };
 }
 
-function buildSaveMessage(result) {
-  if (!result) {
-    return "Chamada salva com sucesso.";
-  }
-
-  const created = result.created ?? 0;
-  const updated = result.updated ?? 0;
-  const parts = [];
-
-  if (created) {
-    parts.push(`${created} registro${created === 1 ? "" : "s"} novo${created === 1 ? "" : "s"}`);
-  }
-
-  if (updated) {
-    parts.push(`${updated} atualizado${updated === 1 ? "" : "s"}`);
-  }
-
-  return parts.length ? `Chamada salva: ${parts.join(", ")}.` : "Chamada salva.";
-}
-
 export function useAttendanceSession(sessionId) {
-  const { accessToken, user } = useAuth();
-  const [detail, setDetail] = useState(null);
-  const [students, setStudents] = useState([]);
+  const { accessToken } = useAuth();
+  const [session, setSession] = useState(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [changes, setChanges] = useState({});
-  const [rosterFilters, setRosterFilters] = useState({
-    search: "",
-    status: "all",
-  });
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(null);
-  const [saveNotice, setSaveNotice] = useState(null);
-
-  useEffect(() => {
-    // Reset local de sessão é adiado para a fase de efeitos segura.
-    queueMicrotask(() => {
-      setChanges({});
-      setRosterFilters({ search: "", status: "all" });
-      setSaving(false);
-      setSaveError(null);
-      setSaveNotice(null);
-    });
-  }, [sessionId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -273,24 +124,16 @@ export function useAttendanceSession(sessionId) {
       setError(null);
 
       try {
-        const sessionDetail = await attendanceService.getSession(accessToken, sessionId, {
-          signal: controller.signal,
-        });
-        const studentList = await attendanceService.getStudents(accessToken, sessionDetail.classGroupId, {
+        const result = await attendanceService.getSession(accessToken, sessionId, {
           signal: controller.signal,
         });
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
-        setDetail(sessionDetail);
-        setStudents(studentList);
+        setSession(result);
         setStatus("success");
       } catch (err) {
-        if (!active || controller.signal.aborted) {
-          return;
-        }
+        if (!active || controller.signal.aborted) return;
 
         setError(err);
         setStatus("error");
@@ -305,143 +148,8 @@ export function useAttendanceSession(sessionId) {
     };
   }, [accessToken, sessionId, reloadKey]);
 
-  const originalRoster = useMemo(
-    () => buildRoster(students, detail?.attendances ?? []),
-    [students, detail],
-  );
-
-  const roster = useMemo(() => {
-    return originalRoster.map((entry) => {
-      const change = changes[String(entry.enrollmentId)];
-
-      if (!change) {
-        return entry;
-      }
-
-      return {
-        ...entry,
-        status: change.status !== undefined ? change.status : entry.status,
-        note: change.note !== undefined ? change.note : entry.note,
-      };
-    });
-  }, [originalRoster, changes]);
-
-  const stats = useMemo(() => computeRosterStats(roster), [roster]);
-  const filteredRoster = useMemo(
-    () => filterRoster(roster, rosterFilters),
-    [roster, rosterFilters],
-  );
-
-  const pendingChanges = useMemo(() => {
-    const records = [];
-
-    originalRoster.forEach((entry) => {
-      const change = changes[String(entry.enrollmentId)];
-
-      if (!change) {
-        return;
-      }
-
-      const status = change.status !== undefined ? change.status : entry.status;
-      const note = change.note !== undefined ? change.note : entry.note;
-
-      if (!status) {
-        return;
-      }
-
-      const statusChanged = status !== entry.status;
-      const noteChanged = (note ?? "") !== (entry.note ?? "");
-
-      if (statusChanged || noteChanged) {
-        records.push({
-          enrollmentId: entry.enrollmentId,
-          status,
-          note: note ? note : undefined,
-        });
-      }
-    });
-
-    return records;
-  }, [originalRoster, changes]);
-
-  const hasChanges = pendingChanges.length > 0;
-
-  const setAttendanceStatus = useCallback((enrollmentId, status) => {
-    setChanges((current) => ({
-      ...current,
-      [String(enrollmentId)]: { ...current[String(enrollmentId)], status },
-    }));
-    setSaveNotice(null);
-    setSaveError(null);
-  }, []);
-
-  const setAttendanceNote = useCallback((enrollmentId, note) => {
-    setChanges((current) => ({
-      ...current,
-      [String(enrollmentId)]: { ...current[String(enrollmentId)], note },
-    }));
-    setSaveNotice(null);
-    setSaveError(null);
-  }, []);
-
-  const save = useCallback(async () => {
-    if (saving) {
-      return;
-    }
-
-    if (pendingChanges.length === 0) {
-      setSaveNotice({ type: "info", message: "Nenhuma alteração para salvar." });
-      return;
-    }
-
-    setSaving(true);
-    setSaveError(null);
-    setSaveNotice(null);
-
-    try {
-      const result = await attendanceService.recordBulk(accessToken, sessionId, pendingChanges, {
-        signal: undefined,
-      });
-
-      setChanges({});
-      setSaveNotice({ type: "success", message: buildSaveMessage(result) });
-      setReloadKey((key) => key + 1);
-    } catch (err) {
-      setSaveError(err);
-      setSaveNotice({
-        type: "error",
-        message: err?.message || "Não foi possível salvar a chamada.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  }, [accessToken, sessionId, pendingChanges, saving]);
-
-  const canEdit = Boolean(
-    detail &&
-      detail.status !== SESSION_STATUS.CANCELLED &&
-      (user?.roles ?? []).some((role) => role === "TEACHER" || role === "ADMIN"),
-  );
-
   return {
-    session: detail,
-    students,
-    roster,
-    filteredRoster,
-    stats,
-    filters: rosterFilters,
-    updateFilters: setRosterFilters,
-    resetFilters: () => setRosterFilters({ search: "", status: "all" }),
-    hasActiveFilters:
-      rosterFilters.search !== "" || rosterFilters.status !== "all",
-    setAttendanceStatus,
-    setAttendanceNote,
-    save,
-    saving,
-    saveError,
-    saveNotice,
-    hasChanges,
-    canEdit,
+    session,
     status,
     error,
     reload: () => setReloadKey((key) => key + 1),
@@ -471,19 +179,13 @@ export function useMyAttendance() {
           studentId: user?.id,
         });
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
         setClasses(result);
         setSelectedClassId((current) => current || String(result[0]?.id ?? ""));
-        if (result.length === 0) {
-          setStatus("success");
-        }
+        if (result.length === 0) setStatus("success");
       } catch (err) {
-        if (!active || controller.signal.aborted) {
-          return;
-        }
+        if (!active || controller.signal.aborted) return;
 
         setError(err);
         setStatus("error");
@@ -516,16 +218,12 @@ export function useMyAttendance() {
           signal: controller.signal,
         });
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
         setRecords(result);
         setStatus("success");
       } catch (err) {
-        if (!active || controller.signal.aborted) {
-          return;
-        }
+        if (!active || controller.signal.aborted) return;
 
         setError(err);
         setStatus("error");
