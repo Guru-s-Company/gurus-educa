@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: var(--spacing-md);
 
-  &__header {
+  .attendance-session-list__header {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -11,19 +11,19 @@
     flex-wrap: wrap;
   }
 
-  &__title {
+  .attendance-session-list__title {
     margin: 0;
     font-size: 1.25rem;
     color: var(--color-foreground);
   }
 
-  &__count {
+  .attendance-session-list__count {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--color-texto-secundario);
   }
 
-  &__items {
+  .attendance-session-list__items {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
