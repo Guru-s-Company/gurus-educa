@@ -6,7 +6,6 @@ import {
   AwardIcon,
   BookOpenIcon,
   CalendarIcon,
-  ClipboardIcon,
   HomeIcon,
   SettingsIcon,
   UserIcon,
@@ -21,7 +20,6 @@ const ITEMS = [
   { path: "/", icon: <HomeIcon />, label: "Início" },
   { path: "/cursos", icon: <BookOpenIcon />, label: "Meus cursos" },
   { path: "/aulas", icon: <CalendarIcon />, label: "Aulas" },
-  { path: "/chamadas", icon: <ClipboardIcon />, label: "Chamadas" },
   { path: "/comunidades", icon: <UsersIcon />, label: "Comunidades" },
   { path: "/conquistas", icon: <AwardIcon />, label: "Conquistas" },
 ];
