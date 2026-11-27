@@ -1,15 +1,19 @@
 import { useMemo, useState } from "react";
-import { BookOpen, Clock, Search, UserRound } from "lucide-react";
+import { BookOpen, Clock, UserRound } from "lucide-react";
 import ActionButton from "../../../../app/components/ui/Button/ActionButton";
-import InputField from "../../../../app/components/ui/Field/InputField";
-import SelectField from "../../../../app/components/ui/Field/SelectField";
 import { cn } from "../../../../lib/helpers";
 import LessonState from "../LessonState";
 import LessonStatusBadge from "../LessonStatusBadge";
 import HeroLessonCard from "./HeroLessonCard";
 import LessonsSidebar from "./LessonsSidebar";
 import { LESSON_STATUS, getClassGroupName, getSubjectName, getTeacherName } from "../../utils/lessonMapper";
-import { formatDayLabel, formatTimeRange, toDate, toLocalDateKey } from "../../utils/lessonDate";
+import {
+  formatDateShort,
+  formatDayLabel,
+  formatTime,
+  formatTimeRange,
+  toLocalDateKey,
+} from "../../utils/lessonDate";
 import "./LessonsBoard.css";
 
 const SCOPE_STATUS = {
@@ -27,44 +31,37 @@ const TONE_BY_STATUS = {
 /**
  * @typedef {Object} LessonsBoardProps
  * @property {import("../utils/lessonMapper").Lesson[]} lessons
- * @property {import("../utils/lessonMapper").Lesson[]} filteredLessons
- * @property {import("../utils/lessonMapper").Lesson|null} nextLesson
- * @property {{ value: string, label: string }[]} classGroups
- * @property {{ value: string, label: string }[]} classSubjects
- * @property {{ search: string, classGroupId: string, classSubjectId: string, status: string }} filters
- * @property {boolean} hasActiveFilters
- * @property {(patch: { search?: string, classGroupId?: string, classSubjectId?: string, status?: string }) => void} updateFilters
- * @property {() => void} resetFilters
  * @property {(lesson: import("../utils/lessonMapper").Lesson) => void} onOpenDetails
- * @property {{ description?: string }|null} [community]
  */
 
 /**
- * Quadro de aulas da comunidade: hero do próximo encontro, filtros em
- * chips e lista agrupada por dia, com resumo da turma na lateral.
+ * Quadro de aulas da comunidade: hero do próximo encontro, linha do tempo
+ * agrupada por dia e resumo lateral da turma.
  * @param {LessonsBoardProps} props
  * @returns {JSX.Element}
  */
 export default function LessonsBoard({
   lessons,
-  filteredLessons,
-  nextLesson,
-  classGroups,
-  classSubjects,
-  filters,
-  hasActiveFilters,
-  updateFilters,
-  resetFilters,
   onOpenDetails,
-  community = null,
 }) {
   const [scope, setScope] = useState("ativas");
+  const [selectedCallDate, setSelectedCallDate] = useState("");
 
   const scopedLessons = useMemo(() => {
     const allowed = SCOPE_STATUS[scope] ?? SCOPE_STATUS.ativas;
-    const list = filteredLessons.filter((lesson) => allowed.includes(lesson.status));
-    return scope === "anteriores" ? [...list].reverse() : list;
-  }, [filteredLessons, scope]);
+    const list = lessons.filter((lesson) => allowed.includes(lesson.status));
+    const ordered = scope === "anteriores" ? [...list].reverse() : list;
+
+    if (!selectedCallDate) {
+      return ordered;
+    }
+
+    return ordered.filter(
+      (lesson) =>
+        lesson.status === LESSON_STATUS.COMPLETED &&
+        toLocalDateKey(lesson.scheduledStart) === selectedCallDate,
+    );
+  }, [lessons, scope, selectedCallDate]);
 
   const groups = useMemo(() => {
     const map = new Map();
@@ -79,17 +76,16 @@ export default function LessonsBoard({
     return [...map.values()];
   }, [scopedLessons]);
 
-  const completion = useMemo(() => {
-    const valid = lessons.filter((lesson) => lesson.status !== LESSON_STATUS.CANCELLED);
-    if (!valid.length) {
-      return 0;
-    }
-
-    const done = valid.filter((lesson) => lesson.status === LESSON_STATUS.COMPLETED).length;
-    return Math.round((done / valid.length) * 100);
-  }, [lessons]);
-
   const heroLesson = scopedLessons[0] ?? null;
+
+  function handleSelectCallDate(date) {
+    setScope("anteriores");
+    setSelectedCallDate(date);
+  }
+
+  function handleClearSelectedCallDate() {
+    setSelectedCallDate("");
+  }
 
   return (
     <section className="lessons-board" aria-labelledby="lessons-board-title">
@@ -128,71 +124,25 @@ export default function LessonsBoard({
           {heroLesson && (
             <HeroLessonCard
               lesson={heroLesson}
-              progress={completion}
               showEnterRoom={scope === "ativas"}
               onOpenDetails={onOpenDetails}
             />
           )}
 
-          <div className="lessons-board__filters">
-            <div className="lessons-board__search">
-              <InputField
-                id="lesson-board-search"
-                label="Buscar aula"
-                placeholder="Título do encontro"
-                value={filters.search}
-                onChange={(value) => updateFilters({ search: value })}
-              />
-              <span className="lessons-board__search-icon" aria-hidden="true">
-                <Search size={18} />
-              </span>
+          {selectedCallDate && (
+            <div className="lessons-board__selection" role="status">
+              <span className="lessons-board__selection-label">Calendário</span>
+              <p>
+                Mostrando chamadas de <strong>{formatDateShort(selectedCallDate)}</strong>
+              </p>
+              <button type="button" onClick={handleClearSelectedCallDate}>
+                Limpar seleção
+              </button>
             </div>
-
-            <SelectField
-              id="lesson-board-class-group"
-              label="Turma"
-              placeholder="Todas as turmas"
-              options={[{ value: "", label: "Todas as turmas" }, ...classGroups]}
-              value={filters.classGroupId}
-              onChange={(value) => updateFilters({ classGroupId: value })}
-            />
-
-            <ul className="lessons-board__chips" aria-label="Filtrar por matéria">
-              {classSubjects.map((option) => (
-                <li key={option.value}>
-                  <ActionButton
-                    type="button"
-                    className={cn(
-                      "lessons-board__chip",
-                      filters.classSubjectId === option.value && "is-active",
-                    )}
-                    aria-pressed={filters.classSubjectId === option.value}
-                    onClick={() =>
-                      updateFilters({
-                        classSubjectId:
-                          filters.classSubjectId === option.value ? "" : option.value,
-                      })
-                    }
-                  >
-                    <BookOpen size={15} aria-hidden="true" />
-                    {option.label}
-                  </ActionButton>
-                </li>
-              ))}
-            </ul>
-
-            {hasActiveFilters && (
-              <ActionButton type="button" className="lessons-board__reset" onClick={resetFilters}>
-                Limpar filtros
-              </ActionButton>
-            )}
-          </div>
+          )}
 
           {groups.length === 0 ? (
-            <LessonState
-              status={hasActiveFilters ? "search" : "empty"}
-              onRetry={resetFilters}
-            />
+            <LessonState status="empty" />
           ) : (
             <div className="lessons-board__list" aria-label="Encontros do período">
               {groups.map((group) => (
@@ -203,8 +153,6 @@ export default function LessonsBoard({
                   <ul className="lessons-board__items">
                     {group.lessons.map((lesson) => {
                       const tone = TONE_BY_STATUS[lesson.status] ?? "scheduled";
-                      const start = toDate(lesson.scheduledStart);
-
                       return (
                         <li key={lesson.id}>
                           <button
@@ -219,7 +167,7 @@ export default function LessonsBoard({
                               )}
                               aria-hidden="true"
                             >
-                              {start ? start.getDate() : "—"}
+                              {formatTime(lesson.scheduledStart) || "—"}
                             </span>
 
                             <span className="lessons-board__row-body">
@@ -256,7 +204,11 @@ export default function LessonsBoard({
           )}
         </div>
 
-        <LessonsSidebar lessons={lessons} nextLesson={nextLesson} community={community} />
+        <LessonsSidebar
+          lessons={lessons}
+          selectedCallDate={selectedCallDate}
+          onSelectCallDate={handleSelectCallDate}
+        />
       </div>
     </section>
   );
