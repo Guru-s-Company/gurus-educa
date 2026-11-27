@@ -28,10 +28,10 @@ function readInitialViewMode() {
  * (ex.: opção Aulas de uma comunidade) e usa o quadro da comunidade, com hero,
  * chips de filtro e resumo lateral da turma.
  *
- * @param {{ embedded?: boolean, community?: { description?: string }|null }} props
+ * @param {{ embedded?: boolean }} props
  * @returns {JSX.Element}
  */
-export default function LessonsPage({ embedded = false, community = null }) {
+export default function LessonsPage({ embedded = false }) {
   const [viewMode, setViewMode] = useState(readInitialViewMode);
   const [selectedLesson, setSelectedLesson] = useState(null);
 
@@ -99,15 +99,6 @@ export default function LessonsPage({ embedded = false, community = null }) {
         ) : (
           <LessonsBoard
             lessons={lessons}
-            filteredLessons={filteredLessons}
-            nextLesson={nextLesson}
-            classGroups={classGroups}
-            classSubjects={classSubjects}
-            filters={filters}
-            hasActiveFilters={hasActiveFilters}
-            updateFilters={updateFilters}
-            resetFilters={resetFilters}
-            community={community}
             onOpenDetails={handleOpenDetails}
           />
         )}
