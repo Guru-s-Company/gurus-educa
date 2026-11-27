@@ -10,7 +10,7 @@
   border-radius: 0 0 var(--radius-base) var(--radius-base);
   box-shadow: 0 -4px 0 var(--border);
 
-  &__summary {
+  .attendance-save-bar__summary {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
@@ -25,24 +25,24 @@
     }
   }
 
-  &__pending {
+  .attendance-save-bar__pending {
     color: var(--color-perigo);
     font-weight: 700;
   }
 
-  &__dirty {
+  .attendance-save-bar__dirty {
     font-weight: 900;
     color: var(--color-roxo-forte);
   }
 
-  &__actions {
+  .attendance-save-bar__actions {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
     flex-wrap: wrap;
   }
 
-  &__notice {
+  .attendance-save-bar__notice {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -70,7 +70,7 @@
     }
   }
 
-  &__save {
+  .attendance-save-bar__save {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -107,7 +107,7 @@
     }
   }
 
-  &__spinner {
+  .attendance-save-bar__spinner {
     animation: attendance-spin 900ms linear infinite;
   }
 }
