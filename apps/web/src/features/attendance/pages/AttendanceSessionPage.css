@@ -4,15 +4,14 @@
   gap: var(--spacing-lg);
   padding-bottom: var(--spacing-xl);
 
-  &__header {
+  .attendance-session-page__header {
     display: flex;
+    flex-direction: column;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--spacing-lg);
-    flex-wrap: wrap;
+    gap: var(--spacing-sm);
   }
 
-  &__back {
+  .attendance-session-page__back {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -23,10 +22,6 @@
     border-radius: 40px;
     font-weight: 700;
     text-decoration: none;
-    cursor: pointer;
-    transition:
-      transform var(--duration-fast) var(--easing-spring),
-      box-shadow var(--duration-fast) var(--easing-standard);
 
     &:hover {
       transform: translate(-2px, -2px);
@@ -38,25 +33,18 @@
     }
   }
 
-  &__heading {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    flex-wrap: wrap;
-  }
-
-  &__title {
+  .attendance-session-page__title {
     margin: 0;
-    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    font-size: clamp(1.5rem, 3vw, 2rem);
     line-height: 1.15;
     color: var(--color-foreground);
   }
 
-  &__meta {
+  .attendance-session-page__meta {
     display: flex;
     gap: var(--spacing-md);
     flex-wrap: wrap;
-    margin: var(--spacing-sm) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
     font-size: 0.88rem;
@@ -69,16 +57,76 @@
     }
   }
 
-  &__readonly {
-    margin: 0;
-    padding: 10px 14px;
-    background: color-mix(in srgb, var(--color-perigo) 10%, var(--color-secondary-background));
-    border: 2px dashed var(--color-perigo);
-    border-radius: 20px;
-    color: var(--color-perigo);
-    font-size: 0.88rem;
+  .attendance-session-page__recording,
+  .attendance-session-page__participants {
+    padding: var(--spacing-lg);
+    background: var(--color-secondary-background);
+    border: 3px solid var(--color-border);
+    border-radius: var(--radius-base);
+    box-shadow: var(--shadow-base);
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    p {
+      margin: var(--spacing-xs) 0 0;
+      color: var(--color-texto-secundario);
+    }
+  }
+
+  .attendance-session-page__recording {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+    background: var(--color-roxo-suave);
+  }
+
+  .attendance-session-page__recording-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: 12px 18px;
+    background: var(--color-roxo);
+    color: var(--color-main-foreground);
+    border: 3px solid var(--color-border);
+    border-radius: 40px;
+    box-shadow: var(--shadow-base);
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      transform: translate(-2px, -2px);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .attendance-session-page__participants {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: var(--spacing-md);
+      margin: var(--spacing-lg) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      min-width: 0;
+    }
   }
 }
+
 .attendance-session-page,
 .attendance-session-page * {
   box-sizing: border-box;
