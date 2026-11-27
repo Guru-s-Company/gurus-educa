@@ -40,7 +40,7 @@ export default function AttendanceState({
       <section className="attendance-state attendance-state--error" role="alert">
         <AlertCircle size={34} aria-hidden="true" />
         <strong>Não foi possível carregar as chamadas</strong>
-        <span>{error?.message || "Ocorreu um erro ao consultar os dados de frequência."}</span>
+        <span>{error?.message || "Ocorreu um erro ao consultar os dados das chamadas."}</span>
         {onRetry && (
           <ActionButton type="button" className="attendance-state__action fill" onClick={onRetry}>
             {actionLabel}
