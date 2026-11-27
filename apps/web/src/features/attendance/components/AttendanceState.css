@@ -20,17 +20,17 @@
     font-size: 0.88rem;
   }
 
-  &--error {
+  &.attendance-state--error {
     border-style: solid;
     border-color: var(--color-perigo);
     background: color-mix(in srgb, var(--color-perigo) 10%, var(--color-secondary-background));
   }
 
-  &__spinner {
+  .attendance-state__spinner {
     animation: attendance-spin 900ms linear infinite;
   }
 
-  &__action {
+  .attendance-state__action {
     width: auto;
     margin-top: var(--spacing-sm);
   }
