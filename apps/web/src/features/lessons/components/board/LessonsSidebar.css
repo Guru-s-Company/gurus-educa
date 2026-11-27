@@ -2,14 +2,16 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: var(--spacing-lg);
+  position: sticky;
+  top: var(--spacing-md);
 }
 
 .lessons-side__card {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: var(--spacing-md);
+  gap: 0.8rem;
+  padding: 1.25rem;
   background: var(--color-secondary-background);
   border: 3px solid var(--color-border);
   border-radius: var(--radius-base);
@@ -19,7 +21,7 @@
 .lessons-side__title {
   margin: 0;
   color: var(--roxo-forte);
-  font-size: 1rem;
+  font-size: 1.1rem;
 }
 
 .lessons-side__figure {
@@ -65,7 +67,7 @@
 .lessons-side__grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.35rem;
+  gap: 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -85,7 +87,7 @@
 .lessons-side__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.9rem;
+  gap: 0.45rem 0.8rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -112,71 +114,10 @@
 .lessons-side__legend-mark--postponed { background: var(--aviso); }
 .lessons-side__legend-mark--cancelled { background: var(--perigo); }
 
-/* Miniatura decorativa: a gravação só existirá quando houver URL real. */
-.lessons-side__thumb {
-  position: relative;
-  overflow: hidden;
-  height: 5.5rem;
-  background: var(--color-border);
-  border: 2px solid var(--color-border);
-  border-radius: 14px;
-}
-
-.lessons-side__thumb-bar {
-  position: absolute;
-  left: 0.8rem;
-  height: 6px;
-  border-radius: 999px;
-}
-
-.lessons-side__thumb-bar--roxo {
-  top: 0.8rem;
-  width: 55%;
-  background: var(--avatar-purple);
-}
-
-.lessons-side__thumb-bar--verde {
-  top: 1.7rem;
-  width: 75%;
-  background: var(--verde);
-}
-
-.lessons-side__thumb-bar--rosa {
-  top: 2.6rem;
-  width: 40%;
-  background: var(--avatar-pink);
-}
-
-.lessons-side__label {
-  margin: 0.15rem 0 0;
-  color: var(--texto-auxiliar);
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.lessons-side__text {
-  margin: 0;
-  color: var(--color-foreground);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.lessons-side__paragraph {
-  margin: 0;
-  color: var(--texto-secundario);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-
-.lessons-side__empty {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  color: var(--texto-auxiliar);
-  font-size: 0.85rem;
+@media (max-width: 1080px) {
+  .lessons-side {
+    position: static;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
