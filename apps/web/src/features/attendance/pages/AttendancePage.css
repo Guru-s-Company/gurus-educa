@@ -3,11 +3,17 @@
   flex-direction: column;
   gap: var(--spacing-lg);
   padding-bottom: var(--spacing-xl);
+  box-sizing: border-box;
+
+  * {
+    box-sizing: border-box;
+  }
 }
 
-.attendance-page,
-.attendance-page *,
-.my-attendance-page,
-.my-attendance-page * {
+.my-attendance-page {
   box-sizing: border-box;
+
+  * {
+    box-sizing: border-box;
+  }
 }

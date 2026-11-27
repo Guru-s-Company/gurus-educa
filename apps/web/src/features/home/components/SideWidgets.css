@@ -1,21 +1,121 @@
-.side-card .dashboard-card__body { min-height: 0; }
-.side-avatars { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-sm); margin: 0; padding: var(--spacing-md); }
-.side-avatars li a { min-width: 0; display: flex; align-items: center; gap: var(--spacing-sm); color: var(--foreground); text-decoration: none; }
-.side-avatars li span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-card {
+  .dashboard-card__body {
+    min-height: 0;
+  }
 
-.recent-messages { list-style: none; margin: 0; padding: 0; }
-.recent-messages li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--spacing-sm); align-items: center; padding: var(--spacing-sm) var(--spacing-md); border-bottom: 2px solid var(--border); }
-.recent-messages li:last-child { border-bottom: 0; }
-.recent-messages li > span { min-width: 0; display: flex; flex-direction: column; }
-.recent-messages strong { font-size: 0.85rem; }
-.recent-messages small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto-auxiliar); }
-.recent-messages time { grid-column: 2; color: var(--texto-auxiliar); font-size: 0.72rem; }
+  .side-avatars {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-sm);
+    margin: 0;
+    padding: var(--spacing-md);
 
-.progress-summary { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; gap: var(--spacing-md); padding: var(--spacing-md); }
-.progress-summary__ring { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); }
-.progress-summary__ring span { color: var(--texto-auxiliar); font-size: 0.78rem; }
-.progress-summary__subjects { list-style: none; display: flex; flex-direction: column; gap: var(--spacing-sm); margin: 0; padding: 0; }
-.progress-summary__subjects li { display: flex; flex-direction: column; gap: 0.35rem; }
-.progress-summary__subjects li div { display: flex; justify-content: space-between; gap: var(--spacing-sm); font-size: 0.78rem; }
+    li a {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      color: var(--foreground);
+      text-decoration: none;
+    }
 
-@media (max-width: 720px) { .progress-summary { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+    li span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .recent-messages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--spacing-sm);
+      align-items: center;
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-bottom: 2px solid var(--border);
+    }
+
+    li:last-child {
+      border-bottom: 0;
+    }
+
+    li > span {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    strong {
+      font-size: 0.85rem;
+    }
+
+    small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--texto-auxiliar);
+    }
+
+    time {
+      grid-column: 2;
+      color: var(--texto-auxiliar);
+      font-size: 0.72rem;
+    }
+  }
+
+  .progress-summary {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+
+    .progress-summary__ring {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--spacing-xs);
+
+      span {
+        color: var(--texto-auxiliar);
+        font-size: 0.78rem;
+      }
+    }
+
+    .progress-summary__subjects {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      margin: 0;
+      padding: 0;
+
+      li {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+
+        div {
+          display: flex;
+          justify-content: space-between;
+          gap: var(--spacing-sm);
+          font-size: 0.78rem;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 720px) {
+  .side-card .progress-summary {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}

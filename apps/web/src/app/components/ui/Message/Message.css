@@ -19,190 +19,211 @@
     border-radius var(--duration-fast) var(--easing-standard),
     box-shadow var(--duration-fast) var(--easing-standard),
     opacity var(--duration-fast) var(--easing-standard);
-}
 
-.message__avatar {
-  grid-area: avatar;
-  display: grid;
-  flex: 0 0 auto;
-  width: 1.4rem;
-  height: 1.4rem;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--foreground);
-  font-weight: 700;
-}
+  .message__avatar {
+    grid-area: avatar;
+    display: grid;
+    flex: 0 0 auto;
+    width: 1.4rem;
+    height: 1.4rem;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--foreground);
+    font-weight: 700;
 
-.message__avatar img {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
-}
+    img {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      object-fit: cover;
+    }
 
-.message__avatar--orange { background-color: var(--avatar-orange); }
-.message__avatar--green { background-color: var(--verde); }
-.message__avatar--pink { background-color: var(--avatar-pink); }
-.message__avatar--blue { background-color: var(--avatar-blue); }
-.message__avatar--purple { background-color: var(--avatar-purple); }
+    &.message__avatar--orange {
+      background-color: var(--avatar-orange);
+    }
 
-.message__body {
-  grid-area: body;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-}
+    &.message__avatar--green {
+      background-color: var(--verde);
+    }
 
-/* --- Metadados: minúsculos e quase imperceptíveis --- */
+    &.message__avatar--pink {
+      background-color: var(--avatar-pink);
+    }
 
-.message__meta {
-  display: flex;
-  align-items: baseline;
-  gap: 0.15rem;
-}
+    &.message__avatar--blue {
+      background-color: var(--avatar-blue);
+    }
 
-.message__meta strong {
-  color: var(--roxo-forte);
-  font-size: 0.65rem;
-  font-weight: 700;
-}
+    &.message__avatar--purple {
+      background-color: var(--avatar-purple);
+    }
+  }
 
-.message__meta span,
-.message__meta time,
-.message__status {
-  color: var(--texto-auxiliar);
-  font-size: 0.55rem;
-}
+  .message__body {
+    grid-area: body;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
 
-.message__meta time {
-  cursor: help;
-}
+  /* --- Metadados: minúsculos e quase imperceptíveis --- */
 
-.message__text {
-  margin: 0;
-}
+  .message__meta {
+    display: flex;
+    align-items: baseline;
+    gap: 0.15rem;
 
-/* --- Anexos --- */
+    strong {
+      color: var(--roxo-forte);
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
 
-.message__attachments {
-  grid-area: attachments;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  width: 100%;
-}
+    span,
+    time {
+      color: var(--texto-auxiliar);
+      font-size: 0.55rem;
+    }
 
-/* Foto: card em destaque, ocupa largura toda. */
-.message__image-card {
-  display: flex;
-  flex-direction: column;
-  border: 3px solid var(--color-border);
-  border-radius: 1rem;
-  overflow: hidden;
-  background-color: var(--color-border);
-}
+    time {
+      cursor: help;
+    }
+  }
 
-.message__image-card img {
-  display: block;
-  width: 100%;
-  max-height: 15rem;
-  object-fit: cover;
-}
+  .message__text {
+    margin: 0;
+  }
 
-.message__image-card figcaption {
-  padding: 0.25rem 0.5rem;
-  background-color: var(--secondary-background);
-  color: var(--texto-auxiliar);
-  font-size: 0.6rem;
-}
+  .message__status {
+    color: var(--texto-auxiliar);
+    font-size: 0.55rem;
 
-/* Arquivo: linha compacta. */
-.message__file {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  width: 100%;
-  max-width: 22rem;
-  padding: 0.35rem 0.5rem;
-  border: 3px solid var(--color-border);
-  border-radius: 0.6rem;
-  background-color: var(--secondary-background);
-  color: var(--foreground);
-  text-decoration: none;
-}
+    &.message__status--error {
+      color: var(--perigo);
+    }
+  }
 
-.message__file > span:last-child {
-  display: grid;
-  min-width: 0;
-  text-align: start;
-}
+  /* --- Anexos --- */
 
-.message__file strong,
-.message__file small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  .message__attachments {
+    grid-area: attachments;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: 100%;
+  }
 
-.message__file small {
-  color: var(--texto-auxiliar);
-}
+  /* Foto: card em destaque, ocupa largura toda. */
 
-/* --- Tipos de mensagem (cor por papel) --- */
+  .message__image-card {
+    display: flex;
+    flex-direction: column;
+    border: 3px solid var(--color-border);
+    border-radius: 1rem;
+    overflow: hidden;
+    background-color: var(--color-border);
 
-.message--recipient {
-  background-color: var(--roxo-suave);
-}
+    img {
+      display: block;
+      width: 100%;
+      max-height: 15rem;
+      object-fit: cover;
+    }
 
-.message--sender {
-  background-color: var(--verde-suave);
-  grid-template-columns: 1fr;
-  grid-template-areas: "body";
-  align-self: flex-end;
-  text-align: end;
-}
+    figcaption {
+      padding: 0.25rem 0.5rem;
+      background-color: var(--secondary-background);
+      color: var(--texto-auxiliar);
+      font-size: 0.6rem;
+    }
+  }
 
-.message--admin {
-  background-color: var(--amarelo);
-  grid-template-columns: 1fr;
-  grid-template-areas: "body";
-  align-self: center;
-  text-align: center;
-}
+  /* Arquivo: linha compacta. */
 
-/* Mensagens sem avatar de usuário (remetente e administração). */
-.message--sender .message__avatar,
-.message--admin .message__avatar {
-  display: none;
-}
+  .message__file {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    max-width: 22rem;
+    padding: 0.35rem 0.5rem;
+    border: 3px solid var(--color-border);
+    border-radius: 0.6rem;
+    background-color: var(--secondary-background);
+    color: var(--foreground);
+    text-decoration: none;
 
-/* --- :has — grid com anexos no topo, avatar + corpo na base --- */
+    & > span:last-child {
+      display: grid;
+      min-width: 0;
+      text-align: start;
+    }
 
-.message:has(.message__attachments) {
-  grid-template-columns: auto auto;
-  grid-template-rows: auto auto;
-  grid-template-areas:
-    "attachments attachments"
-    "avatar body";
-}
+    strong,
+    small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
-.message--sender:has(.message__attachments),
-.message--admin:has(.message__attachments) {
-  grid-template-columns: 1fr;
-  grid-template-rows: auto auto;
-  grid-template-areas:
-    "attachments"
-    "body";
-}
+    small {
+      color: var(--texto-auxiliar);
+    }
+  }
 
-/* --- Estado de envio --- */
+  /* --- Tipos de mensagem (cor por papel) --- */
 
-/* Mensagem em envio: translucida, sem texto de loading. */
-.message--sending {
-  opacity: 0.55;
-}
+  &.message--recipient {
+    background-color: var(--roxo-suave);
+  }
 
-.message__status--error {
-  color: var(--perigo);
+  &.message--sender {
+    background-color: var(--verde-suave);
+    grid-template-columns: 1fr;
+    grid-template-areas: "body";
+    align-self: flex-end;
+    text-align: end;
+  }
+
+  &.message--admin {
+    background-color: var(--amarelo);
+    grid-template-columns: 1fr;
+    grid-template-areas: "body";
+    align-self: center;
+    text-align: center;
+  }
+
+  /* Mensagens sem avatar de usuário (remetente e administração). */
+
+  &.message--sender .message__avatar,
+  &.message--admin .message__avatar {
+    display: none;
+  }
+
+  /* --- :has — grid com anexos no topo, avatar + corpo na base --- */
+
+  &:has(.message__attachments) {
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "attachments attachments"
+      "avatar body";
+  }
+
+  &.message--sender:has(.message__attachments),
+  &.message--admin:has(.message__attachments) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "attachments"
+      "body";
+  }
+
+  /* --- Estado de envio --- */
+
+  /* Mensagem em envio: translucida, sem texto de loading. */
+  &.message--sending {
+    opacity: 0.55;
+  }
 }
