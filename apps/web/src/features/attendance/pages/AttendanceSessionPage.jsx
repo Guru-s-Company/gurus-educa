@@ -1,85 +1,54 @@
-import { Link, Navigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, Clock, Users } from "lucide-react";
-import { useAuth } from "../../../app/providers/AuthContext";
-import LessonStatusBadge from "../../lessons/components/LessonStatusBadge";
-import { formatDateLong, formatTimeRange } from "../../lessons/utils/lessonDate";
-import AttendanceRoster from "../components/AttendanceRoster";
-import AttendanceSaveBar from "../components/AttendanceSaveBar";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, CalendarDays, Clock, Play, Users, VideoOff } from "lucide-react";
+import Avatar from "../../../app/components/ui/Avatar/Avatar";
+import { formatDateLong, formatDuration, formatTimeRange } from "../../lessons/utils/lessonDate";
 import AttendanceState from "../components/AttendanceState";
 import { useAttendanceSession } from "../hooks/useAttendance";
+import { ATTENDANCE_STATUS, SESSION_STATUS } from "../utils/attendanceMapper";
 import "./AttendanceSessionPage.css";
 
 /**
- * Registro de frequência de um encontro.
+ * Gravação, duração e participantes de uma chamada encerrada.
  * @returns {JSX.Element}
  */
 export default function AttendanceSessionPage() {
-  const { sessionId } = useParams();
-
-  const {
-    session,
-    roster,
-    filteredRoster,
-    stats,
-    filters,
-    updateFilters,
-    resetFilters,
-    hasActiveFilters,
-    setAttendanceStatus,
-    setAttendanceNote,
-    save,
-    saving,
-    saveError,
-    saveNotice,
-    hasChanges,
-    canEdit,
-    status,
-    error,
-    reload,
-  } = useAttendanceSession(sessionId);
+  const [searchParams] = useSearchParams();
+  const sessionId = searchParams.get("chamada");
+  const { session, status, error, reload } = useAttendanceSession(sessionId);
 
   const isLoading = status === "loading";
+  const participants = (session?.attendances ?? []).filter(
+    (attendance) => attendance.status === ATTENDANCE_STATUS.PRESENT,
+  );
   const timeRange = session ? formatTimeRange(session.scheduledStart, session.scheduledEnd) : "";
-
-  const { user } = useAuth();
-  const roles = user?.roles ?? [];
-  const isStudentOnly =
-    roles.includes("STUDENT") && !roles.includes("TEACHER") && !roles.includes("ADMIN");
-
-  if (isStudentOnly) {
-    return <Navigate to="/chamadas" replace />;
-  }
+  const duration = session ? formatDuration(session.scheduledStart, session.scheduledEnd) : "";
 
   return (
     <section className="attendance-session-page" aria-busy={isLoading}>
       <header className="attendance-session-page__header">
-        <Link to="/chamadas" className="attendance-session-page__back">
+        <Link to="?secao=calls" className="attendance-session-page__back">
           <ArrowLeft size={16} aria-hidden="true" />
           Voltar para Chamadas
         </Link>
 
-        {session && (
+        {session?.status === SESSION_STATUS.COMPLETED && (
           <>
-            <div className="attendance-session-page__heading">
-              <h1 className="attendance-session-page__title">{session.title}</h1>
-              <LessonStatusBadge status={session.status} />
-            </div>
-
+            <h2 className="attendance-session-page__title">{session.title}</h2>
             <ul className="attendance-session-page__meta">
               {session.classSubjectName && <li>{session.classSubjectName}</li>}
               <li>
                 <CalendarDays size={15} aria-hidden="true" />
                 {formatDateLong(session.scheduledStart)}
               </li>
-              {timeRange && (
+              {(timeRange || duration) && (
                 <li>
                   <Clock size={15} aria-hidden="true" />
-                  {timeRange}
+                  {[timeRange, duration].filter(Boolean).join(" · ")}
                 </li>
               )}
               <li>
                 <Users size={15} aria-hidden="true" />
-                {roster.length} alunos
+                {participants.length} {participants.length === 1 ? "participante" : "participantes"}
               </li>
             </ul>
           </>
@@ -90,37 +59,53 @@ export default function AttendanceSessionPage() {
         <AttendanceState status="loading" />
       ) : status === "error" ? (
         <AttendanceState status="error" error={error} onRetry={reload} />
+      ) : session?.status !== SESSION_STATUS.COMPLETED ? (
+        <AttendanceState
+          status="empty"
+          title="Chamada indisponível"
+          description="Somente chamadas encerradas aparecem neste histórico. Para entrar em uma chamada, acesse a aba Aulas."
+        />
       ) : (
         <>
-          {!canEdit && (
-            <p className="attendance-session-page__readonly" role="status">
-              Esta sessão está cancelada ou concluída e não aceita novos registros.
-            </p>
-          )}
+          <section className="attendance-session-page__recording" aria-labelledby="recording-title">
+            <div>
+              <h2 id="recording-title">Gravação da chamada</h2>
+              <p>
+                {session.recordingUrl
+                  ? "A gravação abre em uma nova guia."
+                  : "A gravação desta chamada ainda não foi disponibilizada."}
+              </p>
+            </div>
+            {session.recordingUrl ? (
+              <a
+                className="attendance-session-page__recording-button"
+                href={session.recordingUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Play size={17} aria-hidden="true" />
+                Assistir gravação
+              </a>
+            ) : (
+              <VideoOff size={24} aria-label="Gravação indisponível" />
+            )}
+          </section>
 
-          <AttendanceRoster
-            roster={filteredRoster}
-            stats={stats}
-            filters={filters}
-            updateFilters={updateFilters}
-            resetFilters={resetFilters}
-            hasActiveFilters={hasActiveFilters}
-            canEdit={canEdit}
-            onChangeStatus={setAttendanceStatus}
-            onChangeNote={setAttendanceNote}
-          />
-
-          {canEdit && (
-            <AttendanceSaveBar
-              classified={stats.classified}
-              pending={stats.pending}
-              hasChanges={hasChanges}
-              saving={saving}
-              error={saveError}
-              notice={saveNotice}
-              onSave={save}
-            />
-          )}
+          <section className="attendance-session-page__participants" aria-labelledby="participants-title">
+            <h2 id="participants-title">Quem estava na chamada</h2>
+            {participants.length === 0 ? (
+              <p>Nenhum participante foi registrado nesta chamada.</p>
+            ) : (
+              <ul>
+                {participants.map((participant) => (
+                  <li key={participant.id ?? participant.enrollmentId ?? participant.studentId}>
+                    <Avatar name={participant.studentName} size="sm" />
+                    <span>{participant.studentName}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
     </section>
