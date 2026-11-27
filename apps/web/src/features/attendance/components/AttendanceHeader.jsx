@@ -14,7 +14,7 @@ export default function AttendanceHeader({
     <header className="attendance-header">
       <div className="attendance-header__copy">
         <p className="attendance-header__eyebrow">{eyebrow}</p>
-        <h1 className="attendance-header__title">{title}</h1>
+        <h2 className="attendance-header__title">{title}</h2>
         <p className="attendance-header__subtitle">{subtitle}</p>
       </div>
     </header>
