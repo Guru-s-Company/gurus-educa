@@ -9,20 +9,8 @@
   border: 3px solid var(--color-border);
   border-radius: var(--radius-base);
   box-shadow: var(--shadow-base);
-  transition:
-    transform var(--duration-fast) var(--easing-spring),
-    box-shadow var(--duration-fast) var(--easing-standard);
 
-  &:hover {
-    transform: translate(-2px, -2px);
-  }
-
-  &--cancelled {
-    opacity: 0.72;
-    box-shadow: 4px 4px 0 color-mix(in srgb, var(--color-perigo) 60%, var(--color-border));
-  }
-
-  &__info {
+  .attendance-session-card__info {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-xs);
@@ -30,20 +18,13 @@
     flex: 1 1 18rem;
   }
 
-  &__header {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    flex-wrap: wrap;
-  }
-
-  &__title {
+  .attendance-session-card__title {
     margin: 0;
     font-size: 1.05rem;
     color: var(--color-foreground);
   }
 
-  &__meta {
+  .attendance-session-card__meta {
     display: flex;
     gap: var(--spacing-md);
     flex-wrap: wrap;
@@ -60,18 +41,25 @@
     }
   }
 
-  &__action {
+  .attendance-session-card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+
+  .attendance-session-card__action,
+  .attendance-session-card__details {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     padding: 10px 16px;
-    background: var(--color-roxo);
-    color: var(--color-main-foreground);
     border: 3px solid var(--color-border);
     border-radius: 40px;
-    font-weight: 900;
+    font-weight: 700;
+    text-decoration: none;
     cursor: pointer;
-    box-shadow: var(--shadow-base);
     transition:
       transform var(--duration-fast) var(--easing-spring),
       box-shadow var(--duration-fast) var(--easing-standard);
@@ -89,5 +77,21 @@
       outline: 3px solid var(--color-ring);
       outline-offset: 2px;
     }
+  }
+
+  .attendance-session-card__action {
+    background: var(--color-roxo);
+    color: var(--color-main-foreground);
+    box-shadow: var(--shadow-base);
+  }
+
+  .attendance-session-card__details {
+    background: var(--color-secondary-background);
+    color: var(--color-foreground);
+  }
+
+  .attendance-session-card__unavailable {
+    color: var(--color-texto-secundario);
+    font-size: 0.82rem;
   }
 }
