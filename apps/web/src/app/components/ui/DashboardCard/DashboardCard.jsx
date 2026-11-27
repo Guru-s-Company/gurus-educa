@@ -9,6 +9,7 @@ export default function DashboardCard({
   title,
   count,
   to,
+  onViewAll,
   data,
   status,
   error,
@@ -31,7 +32,11 @@ export default function DashboardCard({
             </span>
           )}
         </div>
-        {to && (
+        {onViewAll ? (
+          <button type="button" className="dashboard-card__link" onClick={onViewAll}>
+            Ver todas
+          </button>
+        ) : to && (
           <Link className="dashboard-card__link" to={to}>
             Ver todas
           </Link>

@@ -2,13 +2,24 @@ import { useState } from "react";
 import DashboardCard from "../../../app/components/ui/DashboardCard/DashboardCard";
 import LessonDetails from "../../lessons/components/LessonDetails";
 import { formatDayLabel, formatTimeRange } from "../../lessons/utils/lessonDate";
+import UpcomingLessonsModal from "./UpcomingLessonsModal";
 import "./DashboardWidgets.css";
 
 export default function UpcomingLessonsCard({ data = [], status, error, onRetry }) {
   const [selected, setSelected] = useState(null);
+  const [isAllOpen, setIsAllOpen] = useState(false);
   return (
     <>
-      <DashboardCard title="Próximas aulas" count={data.length} to="/aulas" data={data} status={status} error={error} onRetry={onRetry} titleId="home-lessons-title">
+      <DashboardCard
+        title="Próximas aulas"
+        count={data.length}
+        data={data}
+        status={status}
+        error={error}
+        onRetry={onRetry}
+        onViewAll={() => setIsAllOpen(true)}
+        titleId="home-lessons-title"
+      >
         <ul className="dashboard-list">
           {data.slice(0, 3).map((lesson) => (
             <li key={lesson.id}>
@@ -21,6 +32,13 @@ export default function UpcomingLessonsCard({ data = [], status, error, onRetry 
         </ul>
       </DashboardCard>
       {selected && <LessonDetails lesson={selected} onClose={() => setSelected(null)} />}
+      {isAllOpen && (
+        <UpcomingLessonsModal
+          lessons={data}
+          onClose={() => setIsAllOpen(false)}
+          onOpenLesson={setSelected}
+        />
+      )}
     </>
   );
 }

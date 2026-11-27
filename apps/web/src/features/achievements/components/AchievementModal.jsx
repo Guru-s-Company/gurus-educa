@@ -90,9 +90,9 @@ export default function AchievementModal({
     }
   }
 
-  function handleGoToSchedule() {
+  function handleGoToHome() {
     onClose();
-    navigate("/aulas");
+    navigate("/");
   }
 
   const nome = isSecreta ? "???" : achievement.nome;
@@ -220,10 +220,10 @@ export default function AchievementModal({
             <button
               type="button"
               className="achievement-modal__primary-button"
-              onClick={handleGoToSchedule}
+              onClick={handleGoToHome}
             >
               <CalendarCheck size={17} aria-hidden="true" />
-              Ir para o cronograma
+              Ver próximas aulas
             </button>
           </footer>
         </section>

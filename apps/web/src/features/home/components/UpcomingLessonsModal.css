@@ -1,0 +1,175 @@
+.upcoming-lessons-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(14 10 24 / 72%);
+  backdrop-filter: blur(7px);
+}
+
+.upcoming-lessons-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 46rem);
+  max-height: min(88dvh, 48rem);
+  overflow: hidden;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  border: 3px solid var(--color-border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-base);
+  outline: none;
+}
+
+.upcoming-lessons-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  background: var(--roxo-suave);
+  border-bottom: 3px solid var(--color-border);
+}
+
+.upcoming-lessons-modal__header p {
+  margin: 0;
+  color: var(--roxo-forte);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.upcoming-lessons-modal__header h2 {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+}
+
+.upcoming-lessons-modal__header button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  color: var(--color-foreground);
+  background: var(--color-secondary-background);
+  border: 2px solid var(--color-border);
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.upcoming-lessons-modal__header button:hover {
+  background: var(--verde);
+}
+
+.upcoming-lessons-modal__header button:focus-visible,
+.upcoming-lessons-modal__list button:focus-visible {
+  outline: 3px solid var(--roxo-forte);
+  outline-offset: 3px;
+}
+
+.upcoming-lessons-modal__body {
+  overflow-y: auto;
+  padding: var(--spacing-lg);
+}
+
+.upcoming-lessons-modal__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upcoming-lessons-modal__list button {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 10rem) minmax(0, 1fr);
+  gap: var(--spacing-md);
+  width: 100%;
+  padding: 0.8rem;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: var(--color-secondary-background);
+  border: 2px solid var(--color-border);
+  border-radius: 0.9rem;
+  box-shadow: 3px 3px 0 var(--color-border);
+  cursor: pointer;
+}
+
+.upcoming-lessons-modal__list button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--color-border);
+}
+
+.upcoming-lessons-modal__date {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  color: var(--roxo-forte);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-transform: capitalize;
+}
+
+.upcoming-lessons-modal__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.upcoming-lessons-modal__content strong {
+  font-size: 1rem;
+}
+
+.upcoming-lessons-modal__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  color: var(--texto-auxiliar);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.upcoming-lessons-modal__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.upcoming-lessons-modal__empty {
+  margin: 0;
+  color: var(--texto-auxiliar);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .upcoming-lessons-modal__backdrop {
+    align-items: end;
+    padding: 0.55rem;
+  }
+
+  .upcoming-lessons-modal {
+    width: 100%;
+    max-height: 92dvh;
+  }
+
+  .upcoming-lessons-modal__header,
+  .upcoming-lessons-modal__body {
+    padding: var(--spacing-md);
+  }
+
+  .upcoming-lessons-modal__list button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-sm);
+  }
+}
