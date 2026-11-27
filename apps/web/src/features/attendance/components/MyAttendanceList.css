@@ -6,7 +6,7 @@
   padding: 0;
   list-style: none;
 
-  &__item {
+  .my-attendance-list__item {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -19,20 +19,20 @@
     box-shadow: var(--shadow-base);
   }
 
-  &__info {
+  .my-attendance-list__info {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-xs);
     min-width: 0;
   }
 
-  &__title {
+  .my-attendance-list__title {
     margin: 0;
     font-size: 1rem;
     color: var(--color-foreground);
   }
 
-  &__meta {
+  .my-attendance-list__meta {
     display: flex;
     gap: var(--spacing-md);
     flex-wrap: wrap;
@@ -49,13 +49,13 @@
     }
   }
 
-  &__note {
+  .my-attendance-list__note {
     margin: 0;
     font-size: 0.85rem;
     color: var(--color-texto-secundario);
   }
 
-  &__status {
+  .my-attendance-list__status {
     padding: 6px 12px;
     border: 2px solid var(--color-border);
     border-radius: 40px;
@@ -64,23 +64,23 @@
     white-space: nowrap;
   }
 
-  &__status--present {
+  .my-attendance-list__status--present {
     background: var(--color-verde-suave);
     color: var(--color-verde-forte);
   }
 
-  &__status--absent {
+  .my-attendance-list__status--absent {
     background: color-mix(in srgb, var(--color-perigo) 14%, var(--color-secondary-background));
     color: var(--color-perigo);
     border-color: var(--color-perigo);
   }
 
-  &__status--justified {
+  .my-attendance-list__status--justified {
     background: var(--color-aviso);
     color: var(--color-foreground);
   }
 
-  &__status--pending {
+  .my-attendance-list__status--pending {
     background: var(--color-roxo-suave);
     color: var(--color-roxo-forte);
   }
