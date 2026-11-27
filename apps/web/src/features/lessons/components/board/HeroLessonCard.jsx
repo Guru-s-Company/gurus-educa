@@ -22,7 +22,6 @@ const AVATAR_CLASS_BY_COLOR = {
 /**
  * @typedef {Object} HeroLessonCardProps
  * @property {import("../../utils/lessonMapper").Lesson} lesson
- * @property {number} progress - Percentual de aulas concluídas da turma (0-100).
  * @property {boolean} [showEnterRoom=false] - Permite o botão de entrar na sala.
  * @property {(lesson: import("../../utils/lessonMapper").Lesson) => void} onOpenDetails
  */
@@ -32,7 +31,7 @@ const AVATAR_CLASS_BY_COLOR = {
  * @param {HeroLessonCardProps} props
  * @returns {JSX.Element}
  */
-export default function HeroLessonCard({ lesson, progress = 0, showEnterRoom = false, onOpenDetails }) {
+export default function HeroLessonCard({ lesson, showEnterRoom = false, onOpenDetails }) {
   const subject = getSubjectName(lesson);
   const classGroup = getClassGroupName(lesson);
   const teacher = getTeacherName(lesson);
@@ -85,16 +84,6 @@ export default function HeroLessonCard({ lesson, progress = 0, showEnterRoom = f
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      <div className="lesson-hero__ring">
-        <div
-          className="lesson-hero__ring-track"
-          style={{ "--lesson-hero-progress": progress }}
-        >
-          <span className="lesson-hero__ring-value">{progress}%</span>
-        </div>
-        <p className="lesson-hero__ring-label">das aulas concluídas</p>
       </div>
     </section>
   );
