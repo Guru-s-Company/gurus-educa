@@ -17,11 +17,11 @@
     transform: translate(-2px, -2px);
   }
 
-  &--pending {
+  &.attendance-student-row--pending {
     border-color: var(--color-aviso);
   }
 
-  &__identity {
+  .attendance-student-row__identity {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
@@ -29,33 +29,33 @@
     flex: 1 1 14rem;
   }
 
-  &__copy {
+  .attendance-student-row__copy {
     display: flex;
     flex-direction: column;
     gap: 2px;
   }
 
-  &__name {
+  .attendance-student-row__name {
     margin: 0;
     font-size: 0.95rem;
     color: var(--color-foreground);
   }
 
-  &__email {
+  .attendance-student-row__email {
     margin: 0;
     font-size: 0.78rem;
     font-family: var(--font-mono);
     color: var(--color-texto-secundario);
   }
 
-  &__controls {
+  .attendance-student-row__controls {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
     flex-wrap: wrap;
   }
 
-  &__badge {
+  .attendance-student-row__badge {
     font-family: var(--font-mono);
     font-size: 0.68rem;
     background: var(--color-aviso);
@@ -64,7 +64,7 @@
     border-radius: 40px;
   }
 
-  &__note {
+  .attendance-student-row__note {
     flex: 1 1 18rem;
     min-width: 0;
 
