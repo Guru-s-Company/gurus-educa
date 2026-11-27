@@ -71,6 +71,7 @@ const SESSIONS = {
       classSubjectId: 11,
       classSubjectName: "JavaScript Básico",
       meetingUrl: "https://meet.example.com/ds-js-revisao",
+      recordingUrl: "https://example.com/gravacoes/ds-js-revisao",
     },
     {
       id: 2,
@@ -133,6 +134,7 @@ const SESSIONS = {
       classSubjectId: 22,
       classSubjectName: "Python",
       meetingUrl: "https://meet.example.com/cd-python",
+      recordingUrl: "https://example.com/gravacoes/cd-python",
     },
     {
       id: 7,
