@@ -267,8 +267,9 @@
   padding: var(--spacing-md);
 }
 
-/* A view Aulas embutida precisa rolar dentro do conteúdo do servidor. */
-.community-server__content.community-server__lessons-content {
+/* As views Aulas e Chamadas rolam dentro do conteúdo do servidor. */
+.community-server__content.community-server__lessons-content,
+.community-server__content.community-server__attendance-content {
   display: block;
   overflow-y: auto;
 }
@@ -324,7 +325,56 @@
   margin-top: 0.1rem;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 900px) {
+  .community-server {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "sidebar"
+      "header"
+      "content";
+    height: auto;
+    min-height: 100%;
+    gap: var(--spacing-md);
+    overflow: visible;
+  }
+
+  .community-server .community-server__sidebar {
+    position: static;
+    height: auto;
+    padding: var(--spacing-md);
+
+    h2 {
+      display: none;
+    }
+
+    ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      height: auto;
+      gap: var(--spacing-md);
+
+      li,
+      li:hover,
+      li.is-selected {
+        width: 100%;
+        margin-inline-start: 0;
+        border-radius: 20px;
+        box-shadow: 4px 4px 0 var(--color-border);
+      }
+
+      li button {
+        padding: 0.75rem 0.5rem;
+        text-align: center;
+      }
+    }
+  }
+
+  .community-server__header,
+  .community-server__content {
+    padding: var(--spacing-md);
+  }
+
   .community-server__header {
     align-items: flex-start;
     flex-direction: column;
