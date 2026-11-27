@@ -1,58 +1,60 @@
-import { ArrowRight, CalendarDays, Clock, Users } from "lucide-react";
-import LessonStatusBadge from "../../lessons/components/LessonStatusBadge";
-import { formatDateShort, formatTimeRange } from "../../lessons/utils/lessonDate";
-import { SESSION_STATUS } from "../utils/attendanceMapper";
+import { ArrowRight, CalendarDays, Clock, Play, Users } from "lucide-react";
+import { formatDateShort, formatDuration, formatTimeRange } from "../../lessons/utils/lessonDate";
 import "./AttendanceSessionCard.css";
 
 /**
- * Item da lista de encontros de uma turma.
- * @param {{ session: Object, studentCount: number|null, onOpen: (session: Object) => void }} props
+ * Item do histórico de chamadas encerradas.
+ * @param {{ session: Object, onOpen: (session: Object) => void }} props
  * @returns {JSX.Element}
  */
-export default function AttendanceSessionCard({ session, studentCount, onOpen }) {
-  const isCancelled = session.status === SESSION_STATUS.CANCELLED;
-  const recorded = session.attendanceCount ?? null;
+export default function AttendanceSessionCard({ session, onOpen }) {
   const timeRange = formatTimeRange(session.scheduledStart, session.scheduledEnd);
+  const duration = formatDuration(session.scheduledStart, session.scheduledEnd);
 
   return (
-    <li className={`attendance-session-card${isCancelled ? " attendance-session-card--cancelled" : ""}`}>
+    <li className="attendance-session-card">
       <div className="attendance-session-card__info">
-        <header className="attendance-session-card__header">
-          <h3 className="attendance-session-card__title">{session.title}</h3>
-          <LessonStatusBadge status={session.status} />
-        </header>
-
+        <h3 className="attendance-session-card__title">{session.title}</h3>
         <ul className="attendance-session-card__meta">
           <li>
             <CalendarDays size={15} aria-hidden="true" />
             {formatDateShort(session.scheduledStart)}
           </li>
-          {timeRange && (
+          {(timeRange || duration) && (
             <li>
               <Clock size={15} aria-hidden="true" />
-              {timeRange}
+              {[timeRange, duration].filter(Boolean).join(" · ")}
             </li>
           )}
-          <li>{session.classSubjectName || "Sem matéria"}</li>
-          {recorded !== null && (
-            <li>
-              <Users size={15} aria-hidden="true" />
-              {recorded}/{studentCount ?? "?"} com registro
-            </li>
-          )}
+          {session.classSubjectName && <li>{session.classSubjectName}</li>}
         </ul>
       </div>
 
-      {!isCancelled && (
+      <div className="attendance-session-card__actions">
+        {session.recordingUrl ? (
+          <a
+            className="attendance-session-card__action"
+            href={session.recordingUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Assistir à gravação de ${session.title}`}
+          >
+            <Play size={16} aria-hidden="true" />
+            Assistir gravação
+          </a>
+        ) : (
+          <span className="attendance-session-card__unavailable">Gravação indisponível</span>
+        )}
         <button
           type="button"
-          className="attendance-session-card__action"
+          className="attendance-session-card__details"
           onClick={() => onOpen(session)}
         >
-          Abrir chamada
+          <Users size={16} aria-hidden="true" />
+          Ver participantes
           <ArrowRight size={16} aria-hidden="true" />
         </button>
-      )}
+      </div>
     </li>
   );
 }
