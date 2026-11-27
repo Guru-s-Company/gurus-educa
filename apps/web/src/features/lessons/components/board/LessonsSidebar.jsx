@@ -1,7 +1,7 @@
-import { FileText } from "lucide-react";
 import { cn } from "../../../../lib/helpers";
 import { LESSON_STATUS, LESSON_STATUS_LABELS } from "../../utils/lessonMapper";
-import { formatDateShort, formatDayLabel, toDate } from "../../utils/lessonDate";
+import { formatDateShort, toDate } from "../../utils/lessonDate";
+import CallsCalendar from "./CallsCalendar";
 import "./LessonsSidebar.css";
 
 const TONE_BY_STATUS = {
@@ -14,16 +14,20 @@ const TONE_BY_STATUS = {
 /**
  * @typedef {Object} LessonsSidebarProps
  * @property {import("../utils/lessonMapper").Lesson[]} lessons
- * @property {import("../utils/lessonMapper").Lesson|null} nextLesson
- * @property {{ description?: string }|null} [community]
+ * @property {string} [selectedCallDate]
+ * @property {(date: string) => void} [onSelectCallDate]
  */
 
 /**
- * Resumo lateral da turma: presença, ritmo, descrição e materiais.
+ * Resumo lateral compacto do andamento da turma.
  * @param {LessonsSidebarProps} props
  * @returns {JSX.Element}
  */
-export default function LessonsSidebar({ lessons, nextLesson, community = null }) {
+export default function LessonsSidebar({
+  lessons,
+  selectedCallDate = "",
+  onSelectCallDate,
+}) {
   const total = lessons.length;
   const completed = lessons.filter((lesson) => lesson.status === LESSON_STATUS.COMPLETED).length;
   const percent = total ? Math.round((completed / total) * 100) : 0;
@@ -31,14 +35,6 @@ export default function LessonsSidebar({ lessons, nextLesson, community = null }
   const ordered = [...lessons].sort(
     (a, b) => (toDate(a.scheduledStart)?.getTime() ?? 0) - (toDate(b.scheduledStart)?.getTime() ?? 0),
   );
-
-  const lastCompleted = ordered.reduceRight(
-    (found, lesson) => found ?? (lesson.status === LESSON_STATUS.COMPLETED ? lesson : null),
-    null,
-  );
-
-  const aboutText =
-    nextLesson?.description || community?.description || "Sem descrição disponível no momento.";
 
   const countByStatus = (status) =>
     lessons.filter((lesson) => lesson.status === status).length;
@@ -53,9 +49,9 @@ export default function LessonsSidebar({ lessons, nextLesson, community = null }
   return (
     <aside className="lessons-side" aria-label="Resumo da turma">
       <section className="lessons-side__card">
-        <h3 className="lessons-side__title">Sua presença</h3>
+        <h3 className="lessons-side__title">Andamento</h3>
         <p className="lessons-side__figure">
-          <strong>{completed}</strong> de {total} aulas
+          <strong>{completed}</strong> de {total} encontros
         </p>
 
         <div
@@ -79,7 +75,6 @@ export default function LessonsSidebar({ lessons, nextLesson, community = null }
             />
           ))}
         </ul>
-
         <ul className="lessons-side__legend">
           {legend.map((item) => (
             <li key={item.status}>
@@ -92,38 +87,11 @@ export default function LessonsSidebar({ lessons, nextLesson, community = null }
           ))}
         </ul>
       </section>
-
-      <section className="lessons-side__card">
-        <h3 className="lessons-side__title">Ritmo</h3>
-        <div className="lessons-side__thumb" aria-hidden="true">
-          <span className="lessons-side__thumb-bar lessons-side__thumb-bar--roxo" />
-          <span className="lessons-side__thumb-bar lessons-side__thumb-bar--verde" />
-          <span className="lessons-side__thumb-bar lessons-side__thumb-bar--rosa" />
-        </div>
-        <p className="lessons-side__label">Última aula assistida</p>
-        <p className="lessons-side__text">
-          {lastCompleted ? lastCompleted.title : "Nenhuma aula concluída ainda"}
-        </p>
-        <p className="lessons-side__label">Próxima aula</p>
-        <p className="lessons-side__text">
-          {nextLesson
-            ? `${nextLesson.title} · ${formatDayLabel(nextLesson.scheduledStart)}`
-            : "Nenhuma aula agendada"}
-        </p>
-      </section>
-
-      <section className="lessons-side__card">
-        <h3 className="lessons-side__title">Sobre a aula</h3>
-        <p className="lessons-side__paragraph">{aboutText}</p>
-      </section>
-
-      <section className="lessons-side__card">
-        <h3 className="lessons-side__title">Materiais</h3>
-        <p className="lessons-side__empty">
-          <FileText size={16} aria-hidden="true" />
-          Nenhum material publicado no momento.
-        </p>
-      </section>
+      <CallsCalendar
+        lessons={lessons}
+        selectedDate={selectedCallDate}
+        onSelectDate={onSelectCallDate}
+      />
     </aside>
   );
 }
