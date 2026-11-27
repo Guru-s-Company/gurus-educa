@@ -20,7 +20,6 @@ const MAX_VITRINE = 3;
 export default function AchievementsStats({
   totalDesbloqueadas,
   total,
-  sequenciaDias,
   vitrineAchievements,
 }) {
   const slots = [
@@ -40,16 +39,6 @@ export default function AchievementsStats({
             <strong>{totalDesbloqueadas}</strong>
             <span aria-hidden="true"> / </span>
             <span>{total}</span>
-          </p>
-        </article>
-      </li>
-
-      <li className="achievements-stats__item">
-        <article className="achievement-stat achievement-stat--destaque">
-          <span className="achievement-stat__label">Sequência atual</span>
-          <p className="achievement-stat__value">
-            <strong>{sequenciaDias}</strong>
-            <span>{sequenciaDias === 1 ? "dia" : "dias"}</span>
           </p>
         </article>
       </li>
