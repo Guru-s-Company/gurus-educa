@@ -1,7 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
-import { z } from "zod/v4";
-import { authService } from "../services/auth.service";
+import { authService, AuthErrors } from "../services/auth.service";
 import { requireAuth } from "../middlewares/auth";
+import { validateBody } from "../middlewares/validate";
 import {
   registerSchema,
   loginSchema,
@@ -9,43 +9,40 @@ import {
   logoutSchema,
   type RegisterInput,
   type LoginInput,
-  type RefreshInput,
-  type LogoutInput,
 } from "../lib/validators/auth";
+import {
+  setRefreshTokenCookie,
+  clearRefreshTokenCookie,
+  readRefreshToken,
+} from "../lib/auth-cookie";
 
 const router = Router();
 
 /**
- * Middleware genérico de validação de body com Zod
- * Retorna 400 formatado se validação falhar
+ * Monta a resposta pública do usuário a partir do registro do Prisma.
  */
-function validateBody<T extends z.ZodType>(schema: T) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      req.body = await schema.parseAsync(req.body);
-      next();
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        res.status(400).json({
-          error: "VALIDATION_ERROR",
-          message: "Dados de entrada inválidos",
-          details: err.issues.map((issue) => ({
-            path: issue.path,
-            message: issue.message,
-          })),
-        });
-        return;
-      }
-      next(err);
-    }
+function toPublicUser(user: {
+  id: number;
+  name: string;
+  email: string;
+  education: string | null;
+  userRoles: { role: { code: string } }[];
+}) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    education: user.education,
+    roles: user.userRoles.map((ur) => ur.role.code),
   };
 }
 
 /**
  * POST /auth/register
- * Registra novo usuário e retorna tokens
+ * Registra novo usuário e abre sessão.
+ * O refresh token vai para um cookie HttpOnly; o corpo devolve só o access token.
  * Body: RegisterInput
- * Response: 201 { user, accessToken, refreshToken }
+ * Response: 201 { user, accessToken }
  */
 router.post(
   "/register",
@@ -53,18 +50,23 @@ router.post(
   async (req: Request<{}, {}, RegisterInput>, res: Response, next: NextFunction) => {
     try {
       const result = await authService.register(req.body);
-      res.status(201).json(result);
+      setRefreshTokenCookie(res, result.refreshToken);
+      res.status(201).json({
+        user: result.user,
+        accessToken: result.accessToken,
+      });
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * POST /auth/login
- * Autentica usuário e retorna tokens
+ * Autentica usuário e abre sessão.
+ * O refresh token vai para um cookie HttpOnly; o corpo devolve só o access token.
  * Body: LoginInput
- * Response: 200 { user, accessToken, refreshToken }
+ * Response: 200 { user, accessToken }
  */
 router.post(
   "/login",
@@ -72,56 +74,73 @@ router.post(
   async (req: Request<{}, {}, LoginInput>, res: Response, next: NextFunction) => {
     try {
       const result = await authService.login(req.body.email, req.body.password);
-      res.json(result);
+      setRefreshTokenCookie(res, result.refreshToken);
+      res.json({
+        user: result.user,
+        accessToken: result.accessToken,
+      });
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * POST /auth/refresh
- * Renova access token usando refresh token (rotação)
- * Body: RefreshInput
- * Response: 200 { accessToken, refreshToken }
+ * Renova o access token usando o refresh token do cookie HttpOnly (rotação).
+ * Response: 200 { accessToken }
  */
 router.post(
   "/refresh",
   validateBody(refreshSchema),
-  async (req: Request<{}, {}, RefreshInput>, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await authService.refresh(req.body.refreshToken);
-      res.json(result);
+      const refreshToken = readRefreshToken(res.req.cookies);
+
+      if (!refreshToken) {
+        next(AuthErrors.TOKEN_NOT_FOUND());
+        return;
+      }
+
+      const result = await authService.refresh(refreshToken);
+      setRefreshTokenCookie(res, result.refreshToken);
+      res.json({ accessToken: result.accessToken });
     } catch (err) {
+      clearRefreshTokenCookie(res);
       next(err);
     }
-  }
+  },
 );
 
 /**
  * POST /auth/logout
- * Revoga refresh token (requer access token válido)
+ * Revoga a sessão e limpa o cookie de refresh token.
  * Headers: Authorization: Bearer <accessToken>
- * Body: LogoutInput
  * Response: 204
  */
 router.post(
   "/logout",
   requireAuth,
   validateBody(logoutSchema),
-  async (req: Request<{}, {}, LogoutInput>, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
-      await authService.logout(req.body.refreshToken);
+      const refreshToken = readRefreshToken(res.req.cookies);
+
+      if (refreshToken) {
+        await authService.logout(refreshToken);
+      }
+
+      clearRefreshTokenCookie(res);
       res.status(204).send();
     } catch (err) {
       next(err);
     }
-  }
+  },
 );
 
 /**
  * GET /auth/me
- * Retorna dados do usuário autenticado
+ * Retorna dados do usuário autenticado.
  * Headers: Authorization: Bearer <accessToken>
  * Response: 200 { user }
  */
@@ -138,14 +157,7 @@ router.get("/me", requireAuth, async (req: Request, res: Response, next: NextFun
       return;
     }
 
-    res.json({
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        roles: user.userRoles.map((ur) => ur.role.code),
-      },
-    });
+    res.json({ user: toPublicUser(user) });
   } catch (err) {
     next(err);
   }
