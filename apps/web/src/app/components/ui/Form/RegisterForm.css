@@ -1,6 +1,6 @@
 .register-form {
-  width: 700px;
-  height: 500px;
+  width: min(700px, 100%);
+  min-height: 500px;
   padding: 1.5rem;
   background-color: var(--apoio);
   border: 3px solid var(--border);
@@ -56,6 +56,60 @@
 .register-form__field {
   display: flex;
   gap: 0.5rem;
+  flex-wrap: wrap;
+
+  > * {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+}
+
+.register-form__password-tooltip {
+  /* O gatilho fica na borda direita do campo: alinhar o tooltip à direita
+     evita que ele ultrapasse o cartão. */
+  .tooltip__content {
+    right: 0;
+    left: auto;
+    translate: none;
+    max-width: 14rem;
+
+    &::before {
+      right: 0.8rem;
+      left: auto;
+      translate: none;
+    }
+  }
+
+  .register-form__requirements-title {
+    display: block;
+    margin: 0 0 0.35rem;
+    font-weight: 700;
+    color: var(--color-foreground);
+  }
+
+  .register-form__requirements-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--color-texto-auxiliar);
+    }
+
+    li.is-satisfied {
+      color: var(--color-verde-forte);
+    }
+
+    li.is-pending {
+      color: var(--color-texto-auxiliar);
+    }
+  }
 }
 
 .register-form__footer {
@@ -74,48 +128,9 @@
   gap: 0.75rem;
 }
 
-.register-form__github-button {
-  padding: 0.5rem 1rem;
-  background-color: var(--border);
-  border: 3px solid var(--secondary-background);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.register-form__google-button {
-  padding: 0.5rem 1rem;
-  background-color: var(--secondary-background);
-  color: var(--texto-auxiliar);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
 .register-form__previous {
   width: 9%;
   border-radius: 50%;
-}
-
-.register-form__divider {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.register-form__divider span {
-  background-color: var(--apoio);
-  width: 5%;
-  text-align: center;
-  color: var(--texto-auxiliar);
-}
-
-.register-form__divider-line {
-  width: 50%;
-  background-color: var(--border);
-  height: 3px;
-  border-radius: 1000px;
 }
 
 /* Step transition */
