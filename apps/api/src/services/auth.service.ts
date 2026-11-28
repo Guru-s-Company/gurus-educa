@@ -10,6 +10,7 @@ import {
   type AccessTokenPayload,
 } from "../lib/auth";
 import { RoleCode } from "../../generated/prisma/enums";
+import { toEducationLevel } from "../lib/education";
 
 /**
  * Erros de domínio da autenticação
@@ -44,6 +45,7 @@ export interface AuthResult {
     id: number;
     name: string;
     email: string;
+    education: string | null;
     roles: string[];
   };
   accessToken: string;
@@ -91,6 +93,7 @@ export class AuthService {
           cpf: data.cpf,
           phone: data.phone,
           passwordHash,
+          education: toEducationLevel(data.education),
           userRoles: {
             create: { roleId: studentRole.id },
           },
@@ -127,6 +130,7 @@ export class AuthService {
         id: result.user.id,
         name: result.user.name,
         email: result.user.email,
+        education: result.user.education,
         roles: result.user.userRoles.map((ur) => ur.role.code),
       },
       accessToken: result.accessToken,
@@ -181,6 +185,7 @@ export class AuthService {
         id: user.id,
         name: user.name,
         email: user.email,
+        education: user.education,
         roles: user.userRoles.map((ur) => ur.role.code),
       },
       accessToken,
