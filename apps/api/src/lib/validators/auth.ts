@@ -1,11 +1,22 @@
 import { z } from "zod/v4";
+import { EDUCATION_VALUES } from "../education";
 
 /**
- * Schema para registro de usuário
- * Valida: email único, senha forte, CPF formato, telefone, nome, escolaridade
+ * Normaliza documentos removendo tudo que não for dígito.
+ */
+const onlyDigits = (value: string): string => value.replace(/\D/g, "");
+
+/**
+ * Schema para registro de usuário.
+ * Valida: email único, senha forte, CPF, telefone, nome e escolaridade.
+ * Normaliza email e documentos antes das validações de formato.
  */
 export const registerSchema = z.object({
-  email: z.email("Email inválido"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Email inválido")),
   password: z
     .string("Senha é obrigatória")
     .min(8, "Senha deve ter pelo menos 8 caracteres")
@@ -17,50 +28,51 @@ export const registerSchema = z.object({
   confirmPassword: z.string("Confirmação de senha é obrigatória"),
   fullName: z
     .string("Nome completo é obrigatório")
+    .trim()
     .min(2, "Nome deve ter pelo menos 2 caracteres")
     .max(120, "Nome deve ter no máximo 120 caracteres")
     .regex(/^[\p{L}\s'-]+$/u, "Nome contém caracteres inválidos"),
   cpf: z
     .string("CPF é obrigatório")
-    .length(11, "CPF deve ter 11 dígitos")
-    .regex(/^\d{11}$/, "CPF deve conter apenas números"),
+    .transform(onlyDigits)
+    .pipe(z.string().regex(/^\d{11}$/, "CPF deve conter 11 dígitos")),
   phone: z
     .string("Telefone é obrigatório")
-    .min(10, "Telefone deve ter pelo menos 10 dígitos")
-    .max(11, "Telefone deve ter no máximo 11 dígitos")
-    .regex(/^\d+$/, "Telefone deve conter apenas números"),
-  education: z.enum([
-    "ensino-fundamental",
-    "ensino-medio",
-    "graduacao",
-    "pos-graduacao",
-  ], "Escolaridade inválida"),
+    .transform(onlyDigits)
+    .pipe(
+      z
+        .string()
+        .regex(/^\d{10,11}$/, "Telefone deve conter DDD + número (10 ou 11 dígitos)"),
+    ),
+  education: z.enum(EDUCATION_VALUES, "Escolaridade inválida"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Senhas não coincidem",
   path: ["confirmPassword"],
 });
 
 /**
- * Schema para login
+ * Schema para login.
  */
 export const loginSchema = z.object({
-  email: z.email("Email inválido"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Email inválido")),
   password: z.string("Senha é obrigatória").min(1, "Senha é obrigatória"),
 });
 
 /**
- * Schema para refresh token
+ * Schema para refresh token.
+ * O token chega pelo cookie HttpOnly, não pelo corpo da requisição.
  */
-export const refreshSchema = z.object({
-  refreshToken: z.string("Refresh token é obrigatório").min(1, "Refresh token é obrigatório"),
-});
+export const refreshSchema = z.object({});
 
 /**
- * Schema para logout
+ * Schema para logout.
+ * O token chega pelo cookie HttpOnly, não pelo corpo da requisição.
  */
-export const logoutSchema = z.object({
-  refreshToken: z.string("Refresh token é obrigatório").min(1, "Refresh token é obrigatório"),
-});
+export const logoutSchema = z.object({});
 
 // Tipos inferidos dos schemas
 export type RegisterInput = z.infer<typeof registerSchema>;
