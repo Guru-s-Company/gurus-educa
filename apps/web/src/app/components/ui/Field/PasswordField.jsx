@@ -17,6 +17,7 @@ import { useFieldIds, cn } from "../../../../lib/helpers";
  * @property {string} [value] - Controlled value for the input.
  * @property {(value: string) => void} [onChange] - Callback when value changes.
  * @property {string} [className] - Additional CSS classes.
+ * @property {React.ReactNode} [labelAdornment] - Conteúdo exibido ao lado do rótulo (ex.: tooltip).
  * @property {Object} [rest] - Additional props passed to the input element.
  */
 
@@ -37,6 +38,7 @@ export default function PasswordField({
   value,
   onChange,
   className,
+  labelAdornment,
   ...rest
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -57,9 +59,12 @@ export default function PasswordField({
   return (
     <div className="password-field">
       {label && (
-        <label className="password-field__label" htmlFor={inputId}>
-          {label}
-        </label>
+        <div className="password-field__label-row">
+          <label className="password-field__label" htmlFor={inputId}>
+            {label}
+          </label>
+          {labelAdornment}
+        </div>
       )}
       <div className={wrapperClassName}>
         <input
