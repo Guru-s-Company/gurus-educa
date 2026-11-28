@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express, { type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { prisma } from "./lib/prisma";
 import authRoutes from "./routes/auth";
 import profileRoutes from "./routes/profile";
@@ -15,11 +16,35 @@ import projectRoutes from "./routes/projects";
 import directRoutes from "./routes/directs";
 import { AuthError } from "./services/auth.service";
 import { AppError, isAppError } from "./lib/errors";
+import { requireAuth } from "./middlewares/auth";
 
 const app = express();
 
-// CORS configurado para o frontend Vite (porta 5173)
-app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+/**
+ * Origens permitidas, configuradas por ambiente.
+ * Exemplo: CORS_ORIGINS="http://localhost:5173,https://gurus-educa.pages.dev"
+ */
+const allowedOrigins = (process.env.CORS_ORIGINS ?? "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+// CORS com origens configuráveis e credenciais (necessário para o cookie de sessão).
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error("Origem não permitida pelo CORS"));
+    },
+    credentials: true,
+  }),
+);
+
+// Leitura dos cookies (refresh token HttpOnly).
+app.use(cookieParser());
 app.use(express.json());
 
 // Request logging (desenvolvimento)
@@ -82,8 +107,8 @@ app.use("/projects", projectRoutes);
 app.use("/conversations", directRoutes);
 
 // Exemplo de rota protegida (para teste)
-app.get("/auth/protected", async (req, res) => {
-  res.json({ message: "Rota protegida funcionando!", user: (req as any).user });
+app.get("/auth/protected", requireAuth, (req: Request, res: Response) => {
+  res.json({ message: "Rota protegida funcionando!", user: req.user });
 });
 
 // Global error handler
