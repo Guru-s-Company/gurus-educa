@@ -1,10 +1,10 @@
 .register-page {
   display: grid;
-  width: min(100%, 42rem);
+  width: min(100%, 56rem);
   min-height: 100%;
   margin: 0 auto;
   align-content: center;
-  gap: var(--spacing-md);
+  color: var(--foreground);
 
   &__error {
     margin: 0;
@@ -13,9 +13,8 @@
     text-align: center;
   }
 
-  &__login-link {
-    color: var(--roxo-forte);
-    font-weight: 700;
-    text-align: center;
+  &__hint {
+    color: var(--texto-auxiliar);
+    font-size: 0.85rem;
   }
 }

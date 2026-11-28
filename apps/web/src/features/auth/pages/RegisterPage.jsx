@@ -2,12 +2,17 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import RegisterForm from "../../../app/components/ui/Form/RegisterForm";
 import { useAuth } from "../../../app/providers/AuthContext";
+import AuthCard from "../components/AuthCard/AuthCard";
+import { mapApiFieldErrors } from "../utils/authValidation";
 import "./RegisterPage.css";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const { register, status, error, isAuthenticated } = useAuth();
   const [submitError, setSubmitError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const isSubmitting = status === "authenticating";
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -17,32 +22,42 @@ export default function RegisterPage() {
 
   async function handleSubmit(formData) {
     setSubmitError(null);
+    setFieldErrors({});
 
     try {
-      await register({
-        email: formData.email,
-        password: formData.password,
-        fullName: formData["full-name"],
-        cpf: formData.cpf,
-        phone: formData.phone,
-        education: formData.education,
-      });
+      await register(formData);
     } catch (requestError) {
       setSubmitError(requestError);
+      setFieldErrors(mapApiFieldErrors(requestError?.details));
     }
   }
 
   return (
-    <main className="register-page" aria-busy={status === "authenticating"}>
-      <RegisterForm onSubmit={handleSubmit} />
-      {(submitError || error) && (
-        <p className="register-page__error" role="alert">
-          {(submitError || error).message}
-        </p>
-      )}
-      <Link className="register-page__login-link" to="/login">
-        Já tenho uma conta
-      </Link>
+    <main className="register-page" aria-busy={isSubmitting}>
+      <AuthCard
+        variant="register"
+        mascotSide="left"
+        bare
+        footer={
+          <>
+            <Link to="/login">Já tenho uma conta</Link>
+            <span className="register-page__hint">
+              O cadastro leva menos de um minuto.
+            </span>
+          </>
+        }
+      >
+        <RegisterForm
+          onSubmit={handleSubmit}
+          isSubmitting={isSubmitting}
+          fieldErrors={fieldErrors}
+        />
+        {(submitError || error) && (
+          <p className="register-page__error" role="alert">
+            {(submitError || error).message}
+          </p>
+        )}
+      </AuthCard>
     </main>
   );
 }
