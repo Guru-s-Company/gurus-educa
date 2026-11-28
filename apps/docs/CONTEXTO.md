@@ -736,6 +736,19 @@ O frontend se comunica com os serviços correspondentes, enquanto o backend poss
 
 Não substitua ou duplique os mecanismos existentes.
 
+### Contrato de sessão vigente
+
+O modelo de sessão é único e não deve ser duplicado em outros mecanismos de armazenamento.
+
+- **Access token**: permanece apenas em memória no frontend (React Context), com validade curta, enviado no cabeçalho `Authorization: Bearer`.
+- **Refresh token**: viaja em cookie `HttpOnly` (`refreshToken`, `Path=/auth`), gravado pelo backend e inacessível ao JavaScript. O valor persistido no banco é apenas o hash SHA-256.
+- **Rotação**: cada renovação emite um novo refresh token e revoga o anterior. O reuso de um token já revogado é rejeitado e encerra a sessão.
+- **Sem `localStorage`**: nenhum token é gravado em `localStorage`, `sessionStorage` ou afins.
+- **Frontend**: `AuthProvider` restaura a sessão ao carregar a aplicação chamando `POST /auth/refresh` (cookie automático) e depois `GET /auth/me`. Enquanto a restauração está em andamento, `isInitializing` é verdadeiro e as rotas protegidas não redirecionam prematuramente.
+- **Logout**: `POST /auth/logout` revoga o refresh token no banco e limpa o cookie.
+
+O cadastro em duas etapas envia os dados no contrato da API (`email`, `password`, `confirmPassword`, `fullName`, `cpf`, `phone`, `education`), com `cpf` e `phone` normalizados apenas para dígitos. A validação do frontend é conveniência de UX; o backend continua sendo a autoridade final.
+
 ## 9.2. Home
 
 A Home possui componentes de dashboard e widgets para apresentar informações ao usuário.

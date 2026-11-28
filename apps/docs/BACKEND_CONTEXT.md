@@ -109,6 +109,18 @@ req.isProjectMember(projectId)     // Membro ativo do projeto
 - `requireProjectManagement` / `requireProjectMembership`
 - `requireProjectPermission("PERMISSION_CODE")`
 
+### Sessão e Refresh Token (contrato atual)
+
+- Access token: JWT HS256 de curta duração (15 min), devolvido no corpo da resposta de `register`, `login` e `refresh`.
+- Refresh token: entregue **somente** em cookie `HttpOnly` (`refreshToken`, `Path=/auth`, `SameSite=lax` por padrão, `Secure` em produção). Nunca retorna no corpo da resposta.
+- Persistência: apenas o hash SHA-256 do refresh token é gravado em `RefreshToken`.
+- Rotação: `POST /auth/refresh` revoga o token recebido e emite um novo par; reuso de token revogado é rejeitado.
+- `POST /auth/logout` revoga o token e limpa o cookie.
+- `GET /auth/me` exige `Authorization: Bearer <accessToken>` e devolve o usuário com `id`, `name`, `email`, `education` e `roles`.
+- CORS usa `CORS_ORIGINS` (lista separada por vírgula) com `credentials: true`; o frontend precisa enviar `credentials: "include"`.
+- `JWT_SECRET` e `JWT_REFRESH_SECRET` são obrigatórios em produção — não há fallback silencioso.
+- `src/lib/auth-cookie.ts` centraliza a leitura/escrita do cookie; `src/lib/education.ts` centraliza o mapeamento de escolaridade para o enum `EducationLevel` do Prisma.
+
 ---
 
 ## 📦 Padrão de Implementação (Template)
@@ -151,7 +163,7 @@ async createOrganization(userId: number, data: CreateOrganizationInput) {
 ### Fase 1 — Core Acadêmico
 | Domínio | Rotas Principais | Service |
 |---------|------------------|---------|
-| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | `auth.service.ts` |
+| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | `auth.service.ts` |
 | **Profile** | `GET/PATCH /profile`, `GET /profile/:id` | `profile.service.ts` |
 | **Classes** | `CRUD /classes`, `/classes/:id/enroll`, `/classes/:id/students`, `/classes/:id/subjects` | `class.service.ts` |
 | **Subjects** | `CRUD /subjects`, `POST /classes/:id/subjects` | `subject.service.ts` |
