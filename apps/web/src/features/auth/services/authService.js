@@ -24,18 +24,17 @@ export const authService = {
     });
   },
 
-  refresh(refreshToken, options = {}) {
+  // O refresh token viaja no cookie HttpOnly: o JavaScript nunca o manipula.
+  refresh(options = {}) {
     return apiClient.request("/auth/refresh", {
       method: "POST",
-      body: { refreshToken },
       signal: options.signal,
     });
   },
 
-  logout(refreshToken, accessToken, options = {}) {
+  logout(accessToken, options = {}) {
     return apiClient.request("/auth/logout", {
       method: "POST",
-      body: { refreshToken },
       accessToken,
       signal: options.signal,
     });
