@@ -20,12 +20,28 @@ const ARGON2_OPTIONS = {
  * Para desenvolvimento, geramos chaves simétricas a partir de secrets
  */
 function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET ?? "dev-secret-change-in-production-min-32-chars";
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("JWT_SECRET é obrigatório em produção");
+    }
+    return new TextEncoder().encode("dev-secret-change-in-production-min-32-chars");
+  }
+
   return new TextEncoder().encode(secret);
 }
 
 function getRefreshSecret(): Uint8Array {
-  const secret = process.env.JWT_REFRESH_SECRET ?? "dev-refresh-secret-change-in-production-min-32-chars";
+  const secret = process.env.JWT_REFRESH_SECRET;
+
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("JWT_REFRESH_SECRET é obrigatório em produção");
+    }
+    return new TextEncoder().encode("dev-refresh-secret-change-in-production-min-32-chars");
+  }
+
   return new TextEncoder().encode(secret);
 }
 
