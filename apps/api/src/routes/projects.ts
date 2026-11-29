@@ -10,6 +10,7 @@ import {
   contributionListQuerySchema,
   contributionParamSchema,
   createContributionSchema,
+  createContributionAttachmentSchema,
   createProjectRoleSchema,
   createProjectSchema,
   createProjectTaskSchema,
@@ -396,15 +397,6 @@ router.delete("/:id/tasks/:taskId", validateParams(projectTaskParamSchema), requ
 router.post("/:id/contributions", validateParams(projectIdParamSchema), validateBody(createContributionSchema), projectController.createContributionRequest);
 
 /**
- * GET /projects/:id/contributions/mine
- * Listar minhas solicitações de contribuição - requer ser membro ativo
- * Middleware: requireProjectMembership
- * Query: ProjectHistoryQuery (page, limit)
- * Response: 200 { data: ContributionRequest[], pagination }
- */
-router.get("/:id/contributions/mine", validateParams(projectIdParamSchema), validateQuery(projectHistoryQuerySchema), requireProjectMembership, projectController.listMyContributionRequests);
-
-/**
  * GET /projects/:id/contributions
  * Listar solicitações de contribuição - requer REVIEW_CONTRIBUTIONS
  * Middleware: requireProjectPermission("REVIEW_CONTRIBUTIONS")
@@ -417,6 +409,34 @@ router.get(
   validateQuery(contributionListQuerySchema),
   requireProjectPermission("REVIEW_CONTRIBUTIONS"),
   projectController.listContributionRequests
+);
+
+/**
+ * GET /projects/:id/contributions/mine
+ * Listar minhas solicitações de contribuição - requer ser membro ativo
+ * Middleware: requireProjectMembership
+ * Query: ContributionListQuery (page, limit, status)
+ * Response: 200 { data: ContributionRequest[], pagination }
+ */
+router.get(
+  "/:id/contributions/mine",
+  validateParams(projectIdParamSchema),
+  validateQuery(contributionListQuerySchema),
+  requireProjectMembership,
+  projectController.listMyContributionRequests
+);
+
+/**
+ * GET /projects/:id/contributions/:requestId
+ * Detalhes de uma solicitação
+ * Middleware: requireProjectMembership (base), verificação fina no service
+ * Response: 200 ContributionRequest
+ */
+router.get(
+  "/:id/contributions/:requestId",
+  validateParams(contributionParamSchema),
+  requireProjectMembership,
+  projectController.getContributionRequest
 );
 
 /**
@@ -446,15 +466,28 @@ router.post("/:id/contributions/:requestId/withdraw", validateParams(contributio
  * POST /projects/:id/contributions/:requestId/attachments/presign
  * Gerar presigned URL para anexo da solicitação - requer ser o solicitante
  * Middleware: requireProjectMembership (base), verificação no service
- * Body: ContributionAttachmentInput { originalName, mimeType, sizeBytes }
- * Response: 201 { uploadUrl, key, id }
+ * Body: CreateContributionAttachmentInput { originalName, mimeType, sizeBytes }
+ * Response: 201 { uploadUrl, key, downloadUrl }
  */
 router.post(
   "/:id/contributions/:requestId/attachments/presign",
   validateParams(contributionParamSchema),
-  validateBody(contributionAttachmentSchema),
+  validateBody(createContributionAttachmentSchema),
   requireProjectMembership,
-  projectController.createContributionAttachmentUpload
+  projectController.createContributionAttachmentPresignedUrl
+);
+
+/**
+ * DELETE /projects/:id/contributions/:requestId/attachments/:attachmentId
+ * Remover anexo da solicitação
+ * Middleware: requireProjectMembership (base), verificação fina no service
+ * Response: 204
+ */
+router.delete(
+  "/:id/contributions/:requestId/attachments/:attachmentId",
+  validateParams(contributionAttachmentParamSchema),
+  requireProjectMembership,
+  projectController.deleteContributionAttachment
 );
 
 /**
