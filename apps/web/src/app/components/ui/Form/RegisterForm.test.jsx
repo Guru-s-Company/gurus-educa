@@ -22,7 +22,7 @@ async function advanceToPersonalStep(user) {
   await user.click(screen.getByRole("button", { name: "Prosseguir" }));
 
   await waitFor(() => {
-    expect(screen.getByText("Etapa 2 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Etapa 2 de 2" })).toBeInTheDocument();
   }, WAIT);
 }
 
@@ -37,7 +37,7 @@ describe("RegisterForm", () => {
     await user.click(screen.getByRole("button", { name: "Prosseguir" }));
 
     expect(await screen.findByText("Email inválido")).toBeInTheDocument();
-    expect(screen.getByText("Etapa 1 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Etapa 1 de 2" })).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

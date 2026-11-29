@@ -7,7 +7,6 @@ import { cn } from "../../../../lib/helpers";
  * @property {string} [title] - Título principal da view.
  * @property {"login" | "register"} [variant="login"] - Define o acento visual da view.
  * @property {"left" | "right"} [mascotSide="right"] - Lado do espaço reservado para o mascote.
- * @property {boolean} [bare=false] - Remove a moldura do painel (o filho traz o próprio card).
  * @property {React.ReactNode} [mascot] - SVG/ilustração do mascote (futuro).
  * @property {React.ReactNode} children - Conteúdo do formulário.
  * @property {React.ReactNode} [footer] - Conteúdo abaixo do formulário.
@@ -25,7 +24,6 @@ export default function AuthCard({
   title,
   variant = "login",
   mascotSide = "right",
-  bare = false,
   mascot,
   children,
   footer,
@@ -35,7 +33,6 @@ export default function AuthCard({
     "auth-card",
     `auth-card--${variant}`,
     `auth-card--mascot-${mascotSide}`,
-    bare && "auth-card--bare",
     className,
   );
 

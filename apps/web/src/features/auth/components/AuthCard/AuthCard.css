@@ -26,14 +26,6 @@
     }
   }
 
-  /* O filho traz o próprio card: o painel serve apenas de coluna. */
-  &.auth-card--bare .auth-card__panel {
-    padding: 0;
-    background-color: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-
   .auth-card__panel {
     display: flex;
     flex-direction: column;

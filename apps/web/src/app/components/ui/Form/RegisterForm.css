@@ -1,11 +1,8 @@
+/* O card é o painel do AuthCard: o form só ocupa o conteúdo, com o mesmo
+   tamanho do form de login. */
 .register-form {
-  width: min(820px, 100%);
+  width: 100%;
   min-height: 500px;
-  padding: 1.5rem;
-  background-color: var(--apoio);
-  border: 3px solid var(--border);
-  border-radius: 20px;
-  box-shadow: 8px 8px 0 0 var(--border);
 
   position: relative;
   isolation: isolate;
@@ -16,17 +13,10 @@
   justify-content: space-between;
   align-items: center;
 
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
   &:has(.register-form__step-transition-circle[aria-busy="true"]) {
     pointer-events: none;
   }
-
-  &:has(input:focus-visible, button[aria-expanded="true"]) {
-      border-color: var(--color-verde);
-      box-shadow: 8px 8px 0 var(--color-verde);
-    }
-  }
+}
 
 
 .register-form__header {
@@ -39,9 +29,29 @@
   color: var(--foreground);
 }
 
-.register-form__header p {
-  margin: 0.5rem 0 0;
-  color: var(--texto-secundario);
+/* Indicador de etapa em dots. */
+.register-form__steps {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.register-form__step-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 3px solid var(--texto-secundario);
+  border-radius: 50%;
+  background-color: transparent;
+
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard);
+}
+
+.register-form__step-dot.is-active {
+  background-color: var(--verde-forte);
+  border-color: var(--verde-forte);
 }
 
 .register-form__content {

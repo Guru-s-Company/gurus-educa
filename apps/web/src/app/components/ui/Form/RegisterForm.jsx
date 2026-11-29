@@ -285,7 +285,25 @@ function RegisterForm({ onSubmit, isSubmitting = false, fieldErrors = {} }) {
         >
             <div className="register-form__header">
                 <h2>{REGISTER_FORM_TEXTS.TITLE}</h2>
-                <p>{REGISTER_FORM_TEXTS.STEP_LABEL.replace("{step}", currentStep + 1)}</p>
+                <div
+                    className="register-form__steps"
+                    role="img"
+                    aria-label={REGISTER_FORM_TEXTS.STEP_LABEL.replace(
+                        "{step}",
+                        currentStep + 1,
+                    )}
+                >
+                    <span
+                        className={`register-form__step-dot ${
+                            currentStep === 0 ? "is-active" : ""
+                        }`}
+                    />
+                    <span
+                        className={`register-form__step-dot ${
+                            currentStep === 1 ? "is-active" : ""
+                        }`}
+                    />
+                </div>
             </div>
 
             <div className="register-form__content">
