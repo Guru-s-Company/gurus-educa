@@ -14,6 +14,10 @@ import type {
   UpdateRoleInput,
   CreateInviteInput,
   ListMembersQuery,
+  CreateOrganizationTaskInput,
+  UpdateOrganizationTaskInput,
+  ListOrganizationTasksQuery,
+  ListOrganizationEventsQuery,
 } from "../lib/validators/organization";
 import { buildPaginatedResponse } from "../lib/validators/common";
 
@@ -515,6 +519,218 @@ export class OrganizationService {
     } else {
       await prisma.organizationJoinRequest.update({ where: { id: requestId }, data: { status: "REJECTED", resolvedAt: new Date(), reviewedByMemberId: reviewer?.id ?? null } });
     }
+  }
+
+  // ----------------------------------------------------------
+  // ORGANIZATION TASKS
+  // ----------------------------------------------------------
+
+  /**
+   * Lista tarefas da organização
+   * Permissão: ser membro ativo (verificado no middleware)
+   */
+  async listTasks(userId: number, orgId: number, query: ListOrganizationTasksQuery) {
+    const { page = 1, limit = 20, sortBy = "createdAt", sortOrder = "desc", status, assigneeMemberId } = query;
+
+    await this.findOrganization(orgId);
+    const membership = await this.getMembership(orgId, userId);
+    if (!membership) throw new ForbiddenError("Você não é membro desta organização");
+
+    const where: any = { organizationId: orgId };
+    if (status && status !== "all") where.status = status;
+    if (assigneeMemberId) where.assignees = { some: { memberId: assigneeMemberId } };
+
+    const [tasks, total] = await Promise.all([
+      prisma.organizationTask.findMany({
+        where,
+        include: {
+          createdBy: { include: { user: { select: { id: true, name: true, email: true } } } },
+          assignees: { include: { member: { include: { user: { select: { id: true, name: true, email: true } } } } } },
+        },
+        orderBy: { [sortBy]: sortOrder },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.organizationTask.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(tasks, total, page, limit);
+  }
+
+  /**
+   * Cria uma tarefa na organização
+   * Permissão: MANAGE_TASKS
+   */
+  async createTask(userId: number, orgId: number, data: CreateOrganizationTaskInput) {
+    const { organization, membership } = await this.requirePermission(orgId, userId, "MANAGE_TASKS");
+
+    // Valida assignees
+    if (data.assigneeMemberIds?.length) {
+      const members = await prisma.organizationMember.findMany({
+        where: { id: { in: data.assigneeMemberIds }, organizationId: orgId, status: "ACTIVE" },
+      });
+      if (members.length !== data.assigneeMemberIds.length) {
+        throw new ValidationError("Um ou mais membros não existem ou não estão ativos nesta organização");
+      }
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const createData: any = {
+        organizationId: orgId,
+        createdByMemberId: membership.id,
+        title: data.title,
+        description: data.description ?? null,
+        dueAt: data.dueAt ?? null,
+      };
+
+      if (data.assigneeMemberIds?.length) {
+        createData.assignees = { create: data.assigneeMemberIds.map((memberId) => ({ memberId })) };
+      }
+
+      const task = await tx.organizationTask.create({
+        data: createData,
+        include: {
+          createdBy: { include: { user: { select: { id: true, name: true, email: true } } } },
+          assignees: { include: { member: { include: { user: { select: { id: true, name: true, email: true } } } } } },
+        },
+      });
+
+      await tx.organizationEvent.create({
+        data: { organizationId: orgId, actorMemberId: membership.id, eventType: "TASK_CREATED", details: { taskId: task.id, title: task.title } },
+      });
+
+      return task;
+    });
+  }
+
+  /**
+   * Busca detalhes de uma tarefa
+   */
+  async getTask(userId: number, orgId: number, taskId: number) {
+    await this.findOrganization(orgId);
+    const membership = await this.getMembership(orgId, userId);
+    if (!membership) throw new ForbiddenError("Você não é membro desta organização");
+
+    const task = await prisma.organizationTask.findFirst({
+      where: { id: taskId, organizationId: orgId },
+      include: {
+        createdBy: { include: { user: { select: { id: true, name: true, email: true } } } },
+        assignees: { include: { member: { include: { user: { select: { id: true, name: true, email: true } } } } } },
+      },
+    });
+    if (!task) throw new NotFoundError("Tarefa", taskId);
+
+    return task;
+  }
+
+  /**
+   * Atualiza uma tarefa
+   * Permissão: MANAGE_TASKS
+   */
+  async updateTask(userId: number, orgId: number, taskId: number, data: UpdateOrganizationTaskInput) {
+    const { organization, membership } = await this.requirePermission(orgId, userId, "MANAGE_TASKS");
+
+    const task = await prisma.organizationTask.findFirst({ where: { id: taskId, organizationId: orgId } });
+    if (!task) throw new NotFoundError("Tarefa", taskId);
+
+    // Valida assignees se informados
+    if (data.assigneeMemberIds !== undefined) {
+      if (data.assigneeMemberIds.length > 0) {
+        const members = await prisma.organizationMember.findMany({
+          where: { id: { in: data.assigneeMemberIds }, organizationId: orgId, status: "ACTIVE" },
+        });
+        if (members.length !== data.assigneeMemberIds.length) {
+          throw new ValidationError("Um ou mais membros não existem ou não estão ativos nesta organização");
+        }
+      }
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const updateData: any = {};
+      if (data.title !== undefined) updateData.title = data.title;
+      if (data.description !== undefined) updateData.description = data.description;
+      if (data.status !== undefined) updateData.status = data.status;
+      if (data.dueAt !== undefined) updateData.dueAt = data.dueAt;
+
+      if (Object.keys(updateData).length > 0) {
+        await tx.organizationTask.update({ where: { id: taskId }, data: updateData });
+      }
+
+      if (data.assigneeMemberIds !== undefined) {
+        await tx.organizationTaskAssignee.deleteMany({ where: { taskId } });
+        if (data.assigneeMemberIds.length > 0) {
+          await tx.organizationTaskAssignee.createMany({
+            data: data.assigneeMemberIds.map((memberId) => ({ taskId, memberId })),
+            skipDuplicates: true,
+          });
+        }
+      }
+
+      await tx.organizationEvent.create({
+        data: { organizationId: orgId, actorMemberId: membership.id, eventType: "TASK_UPDATED", details: { taskId, changes: Object.keys(updateData) } },
+      });
+
+      return tx.organizationTask.findUnique({
+        where: { id: taskId },
+        include: {
+          createdBy: { include: { user: { select: { id: true, name: true, email: true } } } },
+          assignees: { include: { member: { include: { user: { select: { id: true, name: true, email: true } } } } } },
+        },
+      });
+    });
+  }
+
+  /**
+   * Exclui uma tarefa
+   * Permissão: MANAGE_TASKS
+   */
+  async deleteTask(userId: number, orgId: number, taskId: number) {
+    await this.requirePermission(orgId, userId, "MANAGE_TASKS");
+
+    const task = await prisma.organizationTask.findFirst({ where: { id: taskId, organizationId: orgId } });
+    if (!task) throw new NotFoundError("Tarefa", taskId);
+
+    const membership = await this.getMembership(orgId, userId);
+    await prisma.$transaction([
+      prisma.organizationTaskAssignee.deleteMany({ where: { taskId } }),
+      prisma.organizationTask.delete({ where: { id: taskId } }),
+      prisma.organizationEvent.create({
+        data: { organizationId: orgId, actorMemberId: membership?.id ?? null, eventType: "TASK_DELETED", details: { taskId, title: task.title } },
+      }),
+    ]);
+  }
+
+  // ----------------------------------------------------------
+  // ORGANIZATION EVENTS (History/Logs)
+  // ----------------------------------------------------------
+
+  /**
+   * Lista eventos/histórico da organização
+   * Permissão: MANAGE_ORGANIZATION (ou MANAGE_MEMBERS para auditoria)
+   */
+  async listEvents(userId: number, orgId: number, query: ListOrganizationEventsQuery) {
+    const { page = 1, limit = 20, sortBy = "createdAt", sortOrder = "desc", eventType, actorMemberId } = query;
+
+    await this.requirePermission(orgId, userId, "MANAGE_ORGANIZATION");
+
+    const where: any = { organizationId: orgId };
+    if (eventType) where.eventType = { contains: eventType, mode: "insensitive" };
+    if (actorMemberId) where.actorMemberId = actorMemberId;
+
+    const [events, total] = await Promise.all([
+      prisma.organizationEvent.findMany({
+        where,
+        include: {
+          actor: { include: { user: { select: { id: true, name: true, email: true } } } },
+        },
+        orderBy: { [sortBy]: sortOrder },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.organizationEvent.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(events, total, page, limit);
   }
 }
 
