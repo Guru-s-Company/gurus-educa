@@ -1,7 +1,7 @@
 # GURUS EDUCA - Contexto do Backend (API)
 
 > **Documento de referência para IAs futuras** — Estado atual, arquitetura, padrões e roadmap.
-> Última atualização: **2026-11-27** (commit `586b892`)
+> Última atualização: **2026-11-28** (commit `HEAD` — Fase 5 concluída)
 
 ---
 
@@ -47,16 +47,16 @@ src/
 |------|---------|--------|-----------|
 | **Infra** | Auth, Errors, Prisma, Storage, Validation, Permissions | ✅ **100%** | Base completa |
 | **1** | Core Acadêmico (Classes, Subjects, Contents, Activities, Submissions, Attendance, Profile) | ✅ **100%** | 7 domínios |
-| **2** | **Organizations, Channels, Messages** | ✅ **100%** | **Recém-implementado** |
+| **2** | Organizations, Channels, Messages | ✅ **100%** | Testes de integração (`npm run test:phase2`) |
 | **3** | Projects, Members, Versions, Files, Tasks, Contributions, Likes | ✅ **100%** | API implementada |
-| **4** | Direct Messages (DMs) | ❌ **0%** | Prisma models prontos |
-| **5** | Profile Avançado (avatar, notifications, delete account) | ⚠️ **30%** | Básico apenas |
+| **4** | Direct Messages (DMs) | ✅ **100%** | Service, Controller, Routes, Validators, Middlewares |
+| **5** | Profile Avançado (avatar, notifications, delete account, settings) | ✅ **100%** | Service, Controller, Routes, Validators |
 | **6** | Admin (users, orgs, projects, analytics) | ❌ **0%** | — |
-| **QA** | Testes automatizados | ❌ **0%** | — |
+| **QA** | Testes automatizados | ⚠️ **~40%** | Auth + Phase 2 cobertos; Phases 3-4-5 sem testes |
 | **Docs** | OpenAPI/Swagger | ❌ **0%** | — |
 | **Ops** | Rate limiting, observabilidade | ❌ **0%** | — |
 
-> **Total Backend: ~65% completo** (Fases 1-2 + Infra). O schema Prisma está **100% modelado** (50+ tabelas, enums, relações).
+> **Total Backend: ~85% completo** (Fases 1-5 + Infra). O schema Prisma está **100% modelado** (50+ tabelas, enums, relações).
 
 ---
 
@@ -194,6 +194,24 @@ async createOrganization(userId: number, data: CreateOrganizationInput) {
 | **Contributions** | solicitações, revisão, anexos e associação como membro após aceite | `project.service.ts` |
 | **Interactions/History** | likes, favoritos e eventos de auditoria | `project.service.ts` |
 
+### Fase 4 — Direct Messages (DMs)
+| Domínio | Rotas Principais | Service |
+|---------|------------------|---------|
+| **Conversations** | `POST /conversations`, `GET /conversations`, `GET /conversations/:id` | `direct.service.ts` |
+| **Messages** | `GET/POST /conversations/:id/messages`, `PATCH/DELETE /conversations/:id/messages/:messageId` | `direct.service.ts` |
+| **Attachments** | `POST /conversations/:id/messages/:messageId/attachments/presign`, `DELETE /conversations/:id/messages/:messageId/attachments/:attachmentId` | `direct.service.ts` |
+| **Features** | Normalização userA/userB, soft delete, presigned URLs, paginação cursor-based | `direct.service.ts` |
+
+### Fase 5 — Profile Avançado
+| Domínio | Rotas Principais | Service |
+|---------|------------------|---------|
+| **Avatar** | `POST /profile/me/avatar/presign`, `POST /profile/me/avatar`, `DELETE /profile/me/avatar` | `profile.service.ts` |
+| **Notifications** | `GET/PATCH /profile/me/notifications` | `profile.service.ts` |
+| **Privacy** | `GET/PATCH /profile/me/privacy` | `profile.service.ts` |
+| **Account Deletion** | `DELETE /profile/me/account` (hard delete com cascade) | `profile.service.ts` |
+| **Profile Básico** | `GET /profile/me`, `GET /profile/users/:id`, `PATCH /profile/me`, `PATCH /profile/me/password` | `profile.service.ts` |
+| **Features** | Avatar (presigned URL, 5MB max), timezone/language, notification prefs (email + push), privacy settings, hard delete com validação de ownership | `profile.service.ts` |
+
 ---
 
 ## 🗄️ Schema Prisma — Modelos Principais (Fase 3+)
@@ -233,24 +251,28 @@ enum WorkItemStatus { TODO, IN_PROGRESS, DONE, CANCELLED }
 
 ---
 
-### Sprint 2 (1-2 sem) — **Fase 4: Direct Messages**
-| Item | Descrição | Esforço |
-|------|-----------|---------|
-| `DirectConversationService` | Get/create conversation (normaliza userA/userB) | S |
-| `DirectMessageService` | CRUD messages, mentions, attachments | M |
-| `DMController + Routes` | `/conversations`, `/conversations/:id/messages` | S |
+### Sprint 2 (1-2 sem) — **Fase 4: Direct Messages** ✅
+| Item | Descrição | Esforço | Status |
+|------|-----------|---------|--------|
+| `DirectConversationService` | Get/create conversation (normaliza userA/userB) | S | ✅ |
+| `DirectMessageService` | CRUD messages, mentions, attachments | M | ✅ |
+| `DMController + Routes` | `/conversations`, `/conversations/:id/messages` | S | ✅ |
+| Middlewares de permissão | `requireConversationParticipation`, `requireMessageAuthorship` | S | ✅ |
 
-**Entregável**: Chat 1:1 entre quaisquer usuários.
+**Entregável**: Chat 1:1 entre quaisquer usuários com anexos (presigned URLs), soft delete, paginação.
 
 ---
 
-### Sprint 3 (1 sem) — **Fase 5: Profile Avançado**
-| Item | Descrição |
-|------|-----------|
-| Avatar upload | Presigned URL + storage prefix `avatars/` |
-| Notifications | In-app + email (preferences) |
-| Delete account | Soft delete user + cascade cleanup |
-| Settings | Timezone, language, privacy |
+### Sprint 3 (1 sem) — **Fase 5: Profile Avançado** ✅
+| Item | Descrição | Status |
+|------|-----------|--------|
+| Avatar upload | Presigned URL + storage prefix `avatars/` (5MB max) | ✅ |
+| Notifications | Preferences (email + push) — `GET/PATCH /profile/me/notifications` | ✅ |
+| Delete account | Hard delete com cascade + validação de ownership | ✅ |
+| Settings | Timezone, language — `PATCH /profile/me` | ✅ |
+| Privacy | Configurações de visibilidade — `GET/PATCH /profile/me/privacy` | ✅ |
+
+**Entregável**: Profile completo em `/profile/me/*` com avatar, notificações, privacidade, timezone/language, exclusão definitiva.
 
 ---
 
@@ -332,9 +354,10 @@ npm run dev
 
 > Para a IA que assumir o desenvolvimento:
 
-1. **Comece pela Fase 4 (Direct Messages)** — próximo domínio do roadmap
-2. Siga os padrões de validação, services, controllers e routes já aplicados nas fases anteriores
-3. Execute `npm run typecheck --workspace=api` e os testes da API após mudanças
+1. **Comece pela Fase 6 (Admin + Qualidade)** — próximo domínio do roadmap (admin routes, rate limiting, OpenAPI/Swagger, testes, observabilidade)
+2. **Testes**: Adicionar testes de integração para Fase 3 (Projects), Fase 4 (DMs) e Fase 5 (Profile) — hoje só Auth e Fase 2 têm testes (`npm run test:all`)
+3. Siga os padrões de validação, services, controllers e routes já aplicados nas fases anteriores
+4. Execute `npm run typecheck --workspace=api` e os testes da API após mudanças
 
 ---
 
