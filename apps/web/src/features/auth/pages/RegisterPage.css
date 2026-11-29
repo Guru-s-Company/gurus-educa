@@ -1,7 +1,7 @@
 .register-page {
   display: grid;
   width: min(100%, 56rem);
-  min-height: 100%;
+  min-height: 100dvh;
   margin: 0 auto;
   align-content: center;
   color: var(--foreground);
@@ -16,5 +16,10 @@
   &__hint {
     color: var(--texto-auxiliar);
     font-size: 0.85rem;
+    text-align: center;
+  }
+
+  @media (max-width: 48rem) {
+    width: min(100%, 42rem);
   }
 }
