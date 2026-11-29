@@ -1,26 +1,17 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import RegisterForm from "../../../app/components/ui/Form/RegisterForm";
 import { useAuth } from "../../../app/providers/AuthContext";
 import AuthCard from "../components/AuthCard/AuthCard";
 import { mapApiFieldErrors } from "../utils/authValidation";
-import "./authTransition.css";
 import "./RegisterPage.css";
 
 export default function RegisterPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { register, status, error, isAuthenticated } = useAuth();
+  const { register, status, error } = useAuth();
   const [submitError, setSubmitError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
 
   const isSubmitting = status === "authenticating";
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate("/", { replace: true });
-    }
-  }, [isAuthenticated, navigate]);
 
   async function handleSubmit(formData) {
     setSubmitError(null);
@@ -35,20 +26,13 @@ export default function RegisterPage() {
   }
 
   return (
-    <main
-      className={`register-page auth-view ${
-        location.state?.authFrom === "login" ? "auth-view--from-right" : ""
-      }`}
-      aria-busy={isSubmitting}
-    >
+    <section className="register-page" aria-busy={isSubmitting}>
       <AuthCard
         variant="register"
         mascotSide="left"
         footer={
           <>
-            <Link to="/login" state={{ authFrom: "register" }}>
-              Já tenho uma conta
-            </Link>
+            <Link to="/login">Já tenho uma conta</Link>
             <span className="register-page__hint">
               O cadastro leva menos de um minuto.
             </span>
@@ -66,6 +50,6 @@ export default function RegisterPage() {
           </p>
         )}
       </AuthCard>
-    </main>
+    </section>
   );
 }

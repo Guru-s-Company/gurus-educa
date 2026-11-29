@@ -1,0 +1,29 @@
+/* Slider de login e cadastro.
+   As duas views ficam montadas na mesma trilha, que desliza horizontalmente.
+   A view que sai permanece visível durante o arraste e some só ao sair da
+   tela. */
+.auth-slider {
+  overflow: hidden;
+  min-height: 100dvh;
+}
+
+.auth-slider__track {
+  display: flex;
+  width: 200%;
+  transition: transform var(--duration-slow) var(--easing-standard);
+}
+
+.auth-slider__track--register {
+  transform: translateX(-50%);
+}
+
+.auth-slider__panel {
+  width: 50%;
+  flex: 0 0 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-slider__track {
+    transition: none;
+  }
+}

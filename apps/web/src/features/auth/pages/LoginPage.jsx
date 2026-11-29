@@ -1,31 +1,21 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import ActionButton from "../../../app/components/ui/Button/ActionButton";
 import InputField from "../../../app/components/ui/Field/InputField";
 import PasswordField from "../../../app/components/ui/Field/PasswordField";
 import { useAuth } from "../../../app/providers/AuthContext";
 import AuthCard from "../components/AuthCard/AuthCard";
 import { mapApiFieldErrors, validateLoginForm } from "../utils/authValidation";
-import "./authTransition.css";
 import "./LoginPage.css";
 
 export default function LoginPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { login, status, error, isAuthenticated } = useAuth();
+  const { login, status, error } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitError, setSubmitError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
 
   const isSubmitting = status === "authenticating";
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      const destination = location.state?.from?.pathname || "/";
-      navigate(destination, { replace: true });
-    }
-  }, [isAuthenticated, location.state, navigate]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -47,12 +37,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      className={`login-page auth-view ${
-        location.state?.authFrom === "register" ? "auth-view--from-left" : ""
-      }`}
-      aria-busy={isSubmitting}
-    >
+    <section className="login-page" aria-busy={isSubmitting}>
       <AuthCard
         variant="login"
         mascotSide="right"
@@ -60,9 +45,7 @@ export default function LoginPage() {
         title="Entrar"
         footer={
           <>
-            <Link to="/cadastro" state={{ authFrom: "login" }}>
-              Ainda não tenho uma conta
-            </Link>
+            <Link to="/cadastro">Ainda não tenho uma conta</Link>
             <span className="login-page__hint">
               Use o e-mail cadastrado para acessar sua conta.
             </span>
@@ -109,6 +92,6 @@ export default function LoginPage() {
           </ActionButton>
         </form>
       </AuthCard>
-    </main>
+    </section>
   );
 }

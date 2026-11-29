@@ -4,8 +4,7 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import PublicLayout from "./components/layout/PublicLayout/PublicLayout";
 import Home from "../features/home/pages/HomePage";
 import Community from "../features/community/pages/CommunityPage";
-import Login from "../features/auth/pages/LoginPage";
-import Register from "../features/auth/pages/RegisterPage";
+import AuthSlider from "../features/auth/components/AuthSlider/AuthSlider";
 import Courses from "../features/courses/pages/CoursesPage";
 import Achievements from "../features/achievements/pages/AchievementsPage";
 import CommunityServer from "../features/community/pages/CommunityServerPage";
@@ -15,8 +14,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route path="/login" element={<Login />} />
-          <Route path="/cadastro" element={<Register />} />
+          <Route path={["/login", "/cadastro"]} element={<AuthSlider />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
