@@ -9,6 +9,10 @@ import type {
   UpdateRoleInput,
   CreateInviteInput,
   ListMembersQuery,
+  CreateOrganizationTaskInput,
+  UpdateOrganizationTaskInput,
+  ListOrganizationTasksQuery,
+  ListOrganizationEventsQuery,
 } from "../lib/validators/organization";
 
 export class OrganizationController {
@@ -434,6 +438,137 @@ export class OrganizationController {
         req.body.roleId
       );
       res.json({ resolved: true });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // ----------------------------------------------------------
+  // ORGANIZATION TASKS
+  // ----------------------------------------------------------
+
+  /**
+   * GET /organizations/:id/tasks
+   * Listar tarefas da organização
+   */
+  async listTasks(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const orgId = Number(req.params.id);
+      const result = await organizationService.listTasks(Number(req.user.sub), orgId, req.query as unknown as ListOrganizationTasksQuery);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /organizations/:id/tasks
+   * Criar tarefa (requer MANAGE_TASKS)
+   */
+  async createTask(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const orgId = Number(req.params.id);
+      const result = await organizationService.createTask(Number(req.user.sub), orgId, req.body as CreateOrganizationTaskInput);
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /organizations/:id/tasks/:taskId
+   * Detalhes da tarefa
+   */
+  async getTask(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const orgId = Number(req.params.id);
+      const taskId = Number(req.params.taskId);
+      const result = await organizationService.getTask(Number(req.user.sub), orgId, taskId);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        res.status(404).json({ error: "NOT_FOUND", message: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+
+  /**
+   * PATCH /organizations/:id/tasks/:taskId
+   * Atualizar tarefa (requer MANAGE_TASKS)
+   */
+  async updateTask(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const orgId = Number(req.params.id);
+      const taskId = Number(req.params.taskId);
+      const result = await organizationService.updateTask(Number(req.user.sub), orgId, taskId, req.body as UpdateOrganizationTaskInput);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        res.status(404).json({ error: "NOT_FOUND", message: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+
+  /**
+   * DELETE /organizations/:id/tasks/:taskId
+   * Excluir tarefa (requer MANAGE_TASKS)
+   */
+  async deleteTask(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const orgId = Number(req.params.id);
+      const taskId = Number(req.params.taskId);
+      await organizationService.deleteTask(Number(req.user.sub), orgId, taskId);
+      res.status(204).send();
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        res.status(404).json({ error: "NOT_FOUND", message: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+
+  // ----------------------------------------------------------
+  // ORGANIZATION EVENTS (History/Logs)
+  // ----------------------------------------------------------
+
+  /**
+   * GET /organizations/:id/events
+   * Listar eventos/histórico da organização (requer MANAGE_ORGANIZATION)
+   */
+  async listEvents(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const orgId = Number(req.params.id);
+      const result = await organizationService.listEvents(Number(req.user.sub), orgId, req.query as unknown as ListOrganizationEventsQuery);
+      res.json(result);
     } catch (err) {
       next(err);
     }
