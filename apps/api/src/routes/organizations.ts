@@ -33,6 +33,11 @@ import {
   attachmentPresignSchema,
   attachmentIdParamSchema,
   recentMessagesQuerySchema,
+  organizationTaskIdParamSchema,
+  createOrganizationTaskSchema,
+  updateOrganizationTaskSchema,
+  listOrganizationTasksQuerySchema,
+  listOrganizationEventsQuerySchema,
 } from "../lib/validators/organization";
 
 const router = Router();
@@ -451,6 +456,100 @@ router.delete(
   validateParams(attachmentIdParamSchema),
   requireOrgMembership,
   messageController.deleteAttachment
+);
+
+// ============================================================
+// ORGANIZATION TASKS
+// ============================================================
+
+/**
+ * GET /organizations/:id/tasks
+ * Listar tarefas da organização - requer ser membro ativo
+ * Middleware: requireOrgMembership
+ * Query: ListOrganizationTasksQuery (page, limit, sortBy, sortOrder, status, assigneeMemberId)
+ * Response: 200 { data: Task[], pagination }
+ */
+router.get(
+  "/:id/tasks",
+  validateParams(organizationIdParamSchema),
+  validateQuery(listOrganizationTasksQuerySchema),
+  requireOrgMembership,
+  organizationController.listTasks
+);
+
+/**
+ * POST /organizations/:id/tasks
+ * Criar tarefa - requer MANAGE_TASKS
+ * Middleware: requireOrgPermission("MANAGE_TASKS")
+ * Body: CreateOrganizationTaskInput
+ * Response: 201 Task
+ */
+router.post(
+  "/:id/tasks",
+  validateParams(organizationIdParamSchema),
+  validateBody(createOrganizationTaskSchema),
+  requireOrgPermission("MANAGE_TASKS"),
+  organizationController.createTask
+);
+
+/**
+ * GET /organizations/:id/tasks/:taskId
+ * Detalhes da tarefa - requer ser membro ativo
+ * Middleware: requireOrgMembership
+ * Response: 200 Task
+ */
+router.get(
+  "/:id/tasks/:taskId",
+  validateParams(organizationTaskIdParamSchema),
+  requireOrgMembership,
+  organizationController.getTask
+);
+
+/**
+ * PATCH /organizations/:id/tasks/:taskId
+ * Atualizar tarefa - requer MANAGE_TASKS
+ * Middleware: requireOrgPermission("MANAGE_TASKS")
+ * Body: UpdateOrganizationTaskInput
+ * Response: 200 Task
+ */
+router.patch(
+  "/:id/tasks/:taskId",
+  validateParams(organizationTaskIdParamSchema),
+  validateBody(updateOrganizationTaskSchema),
+  requireOrgPermission("MANAGE_TASKS"),
+  organizationController.updateTask
+);
+
+/**
+ * DELETE /organizations/:id/tasks/:taskId
+ * Excluir tarefa - requer MANAGE_TASKS
+ * Middleware: requireOrgPermission("MANAGE_TASKS")
+ * Response: 204
+ */
+router.delete(
+  "/:id/tasks/:taskId",
+  validateParams(organizationTaskIdParamSchema),
+  requireOrgPermission("MANAGE_TASKS"),
+  organizationController.deleteTask
+);
+
+// ============================================================
+// ORGANIZATION EVENTS (History/Logs)
+// ============================================================
+
+/**
+ * GET /organizations/:id/events
+ * Listar eventos/histórico da organização - requer MANAGE_ORGANIZATION
+ * Middleware: requireOrgPermission("MANAGE_ORGANIZATION")
+ * Query: ListOrganizationEventsQuery (page, limit, sortBy, sortOrder, eventType, actorMemberId)
+ * Response: 200 { data: Event[], pagination }
+ */
+router.get(
+  "/:id/events",
+  validateParams(organizationIdParamSchema),
+  validateQuery(listOrganizationEventsQuerySchema),
+  requireOrgPermission("MANAGE_ORGANIZATION"),
+  organizationController.listEvents
 );
 
 export default router;
