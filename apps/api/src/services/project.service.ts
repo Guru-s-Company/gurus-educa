@@ -14,6 +14,7 @@ import {
   STORAGE_PREFIXES,
 } from "../lib/storage";
 import { buildPaginatedResponse } from "../lib/validators/common";
+import { WorkItemStatus, ProjectVisibility, ProjectMemberStatus, ProjectContributionStatus } from "../../generated/prisma/enums";
 import type {
   CreateProjectInput,
   CreateProjectRoleInput,
@@ -22,6 +23,10 @@ import type {
   UpdateProjectInput,
   UpdateProjectRoleInput,
   UpdateProjectTaskInput,
+  CreateContributionInput,
+  ResolveContributionInput,
+  ContributionListQuery,
+  CreateContributionAttachmentInput,
 } from "../lib/validators/project";
 
 const PROJECT_PERMISSIONS = [
@@ -851,206 +856,7 @@ export class ProjectService {
   }
 
   // ----------------------------------------------------------
-  // SOLICITAÇÕES DE CONTRIBUIÇÃO E ANEXOS
-  // ----------------------------------------------------------
-
-  async createContributionRequest(userId: number, projectId: number, message: string) {
-    const project = await this.findProject(projectId);
-    if (!project.allowContributionRequests) throw new ForbiddenError("Este projeto não aceita solicitações de contribuição");
-    await this.requireProjectVisibility(projectId, userId);
-    if (project.ownerUserId === userId) throw new ConflictError("O proprietário não pode solicitar contribuição ao próprio projeto");
-    const existingMember = await prisma.projectMember.findFirst({ where: { projectId, userId, status: "ACTIVE" } });
-    if (existingMember) throw new ConflictError("Você já é membro deste projeto");
-    const pending = await prisma.projectContributionRequest.findFirst({
-      where: { projectId, requesterId: userId, status: "PENDING" },
-    });
-    if (pending) throw new ConflictError("Você já possui uma solicitação pendente");
-
-    return prisma.$transaction(async (tx) => {
-      const request = await tx.projectContributionRequest.create({
-        data: { projectId, requesterId: userId, message },
-        include: { requester: { select: { id: true, name: true } }, attachments: true },
-      });
-      await tx.projectEvent.create({
-        data: { projectId, actorId: userId, eventType: "CONTRIBUTION_REQUEST_CREATED", details: { requestId: request.id } },
-      });
-      return request;
-    });
-  }
-
-  async listContributionRequests(userId: number, projectId: number, page: number, limit: number, status?: "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN") {
-    // Permissão REVIEW_CONTRIBUTIONS verificada no middleware requireProjectPermission
-    const where = { projectId, ...(status ? { status } : {}) };
-    const [requests, total] = await Promise.all([
-      prisma.projectContributionRequest.findMany({
-        where,
-        include: {
-          requester: { select: { id: true, name: true } },
-          reviewedBy: { select: { id: true, name: true } },
-          attachments: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true, uploadedAt: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.projectContributionRequest.count({ where }),
-    ]);
-    return buildPaginatedResponse(
-      requests.map((request) => ({
-        ...request,
-        attachments: request.attachments.map((attachment) => ({ ...attachment, sizeBytes: attachment.sizeBytes?.toString() ?? null })),
-      })),
-      total,
-      page,
-      limit,
-    );
-  }
-
-  async listMyContributionRequests(userId: number, projectId: number, page: number, limit: number) {
-    await this.requireProjectVisibility(projectId, userId);
-    const where = { projectId, requesterId: userId };
-    const [requests, total] = await Promise.all([
-      prisma.projectContributionRequest.findMany({
-        where,
-        include: {
-          reviewedBy: { select: { id: true, name: true } },
-          attachments: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true, uploadedAt: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.projectContributionRequest.count({ where }),
-    ]);
-    return buildPaginatedResponse(
-      requests.map((request) => ({
-        ...request,
-        attachments: request.attachments.map((attachment) => ({ ...attachment, sizeBytes: attachment.sizeBytes?.toString() ?? null })),
-      })),
-      total,
-      page,
-      limit,
-    );
-  }
-
-  async resolveContributionRequest(userId: number, projectId: number, requestId: number, status: "ACCEPTED" | "REJECTED") {
-    // Permissão REVIEW_CONTRIBUTIONS verificada no middleware requireProjectPermission
-    const request = await prisma.projectContributionRequest.findFirst({
-      where: { id: requestId, projectId, status: "PENDING" },
-    });
-    if (!request) throw new NotFoundError("Solicitação pendente", requestId);
-
-    return prisma.$transaction(async (tx) => {
-      const updated = await tx.projectContributionRequest.update({
-        where: { id: requestId },
-        data: { status, reviewedById: userId, reviewedAt: new Date() },
-        include: { requester: { select: { id: true, name: true } }, attachments: true },
-      });
-      if (status === "ACCEPTED") {
-        const role = await tx.projectRole.findFirst({ where: { projectId, isDefault: true } });
-        if (!role) throw new ConflictError("O projeto não possui cargo padrão configurado");
-        const existingMembership = await tx.projectMember.findUnique({
-          where: { projectId_userId: { projectId, userId: request.requesterId } },
-        });
-        const membership = existingMembership
-          ? await tx.projectMember.update({
-            where: { id: existingMembership.id },
-            data: { roleId: role.id, status: "ACTIVE", joinedAt: new Date(), leftAt: null, removedAt: null },
-          })
-          : await tx.projectMember.create({ data: { projectId, userId: request.requesterId, roleId: role.id } });
-        await tx.projectMemberPermission.deleteMany({ where: { memberId: membership.id } });
-      }
-      await tx.projectEvent.create({
-        data: { projectId, actorId: userId, eventType: `CONTRIBUTION_REQUEST_${status}`, details: { requestId } },
-      });
-      return {
-        ...updated,
-        attachments: updated.attachments.map((attachment) => ({
-          ...attachment,
-          sizeBytes: attachment.sizeBytes?.toString() ?? null,
-        })),
-      };
-    });
-  }
-
-  async withdrawContributionRequest(userId: number, projectId: number, requestId: number) {
-    // Verificação de ownership no service (solicitante próprio)
-    const request = await prisma.projectContributionRequest.findFirst({
-      where: { id: requestId, projectId, requesterId: userId, status: "PENDING" },
-      select: { id: true },
-    });
-    if (!request) throw new NotFoundError("Solicitação pendente", requestId);
-    await prisma.$transaction([
-      prisma.projectContributionRequest.update({ where: { id: requestId }, data: { status: "WITHDRAWN" } }),
-      prisma.projectEvent.create({ data: { projectId, actorId: userId, eventType: "CONTRIBUTION_REQUEST_WITHDRAWN", details: { requestId } } }),
-    ]);
-  }
-
-  async createContributionAttachmentUpload(userId: number, projectId: number, requestId: number, data: {
-    originalName: string;
-    mimeType: string;
-    sizeBytes: number;
-  }) {
-    // Verificação de ownership no service (solicitante próprio)
-    const request = await prisma.projectContributionRequest.findFirst({
-      where: { id: requestId, projectId, requesterId: userId, status: "PENDING" },
-      select: { id: true },
-    });
-    if (!request) throw new NotFoundError("Solicitação pendente", requestId);
-    if (!isAllowedMimeType(data.mimeType)) throw new ValidationError("Tipo de arquivo não permitido");
-    if (!isValidFileSize(data.sizeBytes)) throw new ValidationError("Tamanho de arquivo inválido");
-
-    const key = generateStorageKey(`${STORAGE_PREFIXES.CONTRIBUTION_ATTACHMENT}/${projectId}`, userId, data.originalName);
-    const { uploadUrl } = await generateUploadPresignedUrl(key, data.mimeType);
-    const attachment = await prisma.projectContributionAttachment.create({
-      data: {
-        requestId,
-        originalName: data.originalName,
-        storageKey: key,
-        mimeType: data.mimeType,
-        sizeBytes: BigInt(data.sizeBytes),
-      },
-    });
-    return { id: attachment.id, uploadUrl, key };
-  }
-
-  async getContributionAttachmentDownloadUrl(userId: number, projectId: number, requestId: number, attachmentId: number) {
-    // Verificação complexa de permissão - mantida no service
-    const request = await prisma.projectContributionRequest.findFirst({
-      where: { id: requestId, projectId },
-      select: { requesterId: true, status: true },
-    });
-    if (!request) throw new NotFoundError("Solicitação", requestId);
-    if (request.requesterId !== userId) {
-      const acceptedMember = request.status === "ACCEPTED"
-        ? await prisma.projectMember.findFirst({
-          where: { projectId, userId, status: "ACTIVE" },
-          select: { id: true },
-        })
-        : null;
-      if (!acceptedMember) {
-        // Verifica REVIEW_CONTRIBUTIONS
-        const membership = await prisma.projectMember.findFirst({
-          where: { projectId, userId, status: "ACTIVE" },
-          include: { role: { include: { permissions: true } }, permissionOverrides: true },
-        });
-        if (!membership) throw new ForbiddenError("Você não é membro deste projeto");
-        const override = membership.permissionOverrides.find((item) => item.permission === "REVIEW_CONTRIBUTIONS");
-        const allowed = override?.allowed
-          ?? membership.role.permissions.some((item) => item.permission === "REVIEW_CONTRIBUTIONS" && item.allowed);
-        if (!allowed) throw new ForbiddenError("Permissão necessária: REVIEW_CONTRIBUTIONS");
-      }
-    }
-    const attachment = await prisma.projectContributionAttachment.findFirst({
-      where: { id: attachmentId, requestId },
-      select: { storageKey: true },
-    });
-    if (!attachment) throw new NotFoundError("Anexo", attachmentId);
-    return { downloadUrl: await generateDownloadPresignedUrl(attachment.storageKey) };
-  }
-
-  // ----------------------------------------------------------
-  // CURTIDAS, FAVORITOS E HISTÓRICO DE AUDITORIA
+  // LIKES, FAVORITES, HISTORY
   // ----------------------------------------------------------
 
   async toggleLike(userId: number, projectId: number, liked: boolean) {
@@ -1124,6 +930,319 @@ export class ProjectService {
       prisma.projectEvent.count({ where: { projectId } }),
     ]);
     return buildPaginatedResponse(events, total, page, limit);
+  }
+
+  // ----------------------------------------------------------
+  // CONTRIBUTION REQUESTS
+  // ----------------------------------------------------------
+
+  /**
+   * Cria solicitação de contribuição (usuário externo)
+   * Projeto deve ter allowContributionRequests = true
+   */
+  async createContributionRequest(userId: number, projectId: number, data: CreateContributionInput) {
+    const project = await prisma.project.findUnique({
+      where: { id: projectId, deletedAt: null },
+      select: { id: true, allowContributionRequests: true, ownerUserId: true, organizationId: true, visibility: true },
+    });
+    if (!project) throw new NotFoundError("Projeto", projectId);
+
+    if (!project.allowContributionRequests) {
+      throw new ForbiddenError("Este projeto não aceita solicitações de contribuição");
+    }
+
+    // Verifica se usuário já tem solicitação pendente
+    const existing = await prisma.projectContributionRequest.findFirst({
+      where: { projectId, requesterId: userId, status: "PENDING" },
+    });
+    if (existing) throw new ConflictError("Você já tem uma solicitação pendente para este projeto");
+
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.projectContributionRequest.create({
+        data: {
+          projectId,
+          requesterId: userId,
+          message: data.message,
+          status: "PENDING",
+        },
+        include: { requester: { select: { id: true, name: true, email: true } } },
+      });
+
+      await tx.projectEvent.create({
+        data: { projectId, actorId: userId, eventType: "CONTRIBUTION_REQUESTED", details: { requestId: request.id } },
+      });
+
+      return request;
+    });
+  }
+
+  /**
+   * Lista solicitações de contribuição (apenas quem tem REVIEW_CONTRIBUTIONS)
+   */
+  async listContributionRequests(userId: number, projectId: number, query: ContributionListQuery) {
+    await this.requireProjectPermission(projectId, userId, "REVIEW_CONTRIBUTIONS");
+
+    const { page = 1, limit = 20, sortBy = "createdAt", sortOrder = "desc", status } = query;
+    const where: any = { projectId };
+    if (status) where.status = status;
+
+    const [requests, total] = await Promise.all([
+      prisma.projectContributionRequest.findMany({
+        where,
+        include: {
+          requester: { select: { id: true, name: true, email: true } },
+          reviewedBy: { select: { id: true, name: true } },
+          attachments: true,
+        },
+        orderBy: { [sortBy]: sortOrder },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.projectContributionRequest.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(requests, total, page, limit);
+  }
+
+  /**
+   * Minhas solicitações de contribuição
+   */
+  async listMyContributionRequests(userId: number, query: ContributionListQuery) {
+    const { page = 1, limit = 20, sortBy = "createdAt", sortOrder = "desc", status } = query;
+    const where: any = { requesterId: userId };
+    if (status) where.status = status;
+
+    const [requests, total] = await Promise.all([
+      prisma.projectContributionRequest.findMany({
+        where,
+        include: {
+          project: { select: { id: true, name: true, ownerUserId: true } },
+          reviewedBy: { select: { id: true, name: true } },
+          attachments: true,
+        },
+        orderBy: { [sortBy]: sortOrder },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.projectContributionRequest.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(requests, total, page, limit);
+  }
+
+  /**
+   * Busca detalhes de uma solicitação
+   */
+  async getContributionRequest(userId: number, projectId: number, requestId: number) {
+    await this.requireProjectVisibility(projectId, userId);
+
+    const request = await prisma.projectContributionRequest.findFirst({
+      where: { id: requestId, projectId },
+      include: {
+        requester: { select: { id: true, name: true, email: true } },
+        reviewedBy: { select: { id: true, name: true } },
+        attachments: true,
+      },
+    });
+    if (!request) throw new NotFoundError("Solicitação de contribuição", requestId);
+
+    // Apenas requester ou quem tem REVIEW_CONTRIBUTIONS pode ver
+    const membership = await this.getProjectMembership(projectId, userId);
+    const isOwner = await this.isProjectOwner(projectId, userId);
+    const canReview = membership ? this.hasProjectPermission(membership, "REVIEW_CONTRIBUTIONS") : isOwner;
+
+    if (request.requesterId !== userId && !canReview) {
+      throw new ForbiddenError("Você não tem permissão para ver esta solicitação");
+    }
+
+    return request;
+  }
+
+  /**
+   * Aprova/Rejeita solicitação (requer REVIEW_CONTRIBUTIONS)
+   */
+  async resolveContributionRequest(userId: number, projectId: number, requestId: number, data: ResolveContributionInput) {
+    const { membership } = await this.requireProjectPermission(projectId, userId, "REVIEW_CONTRIBUTIONS");
+
+    const request = await prisma.projectContributionRequest.findFirst({ where: { id: requestId, projectId } });
+    if (!request) throw new NotFoundError("Solicitação de contribuição", requestId);
+    if (request.status !== "PENDING") throw new ConflictError("Solicitação já foi processada");
+
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.projectContributionRequest.update({
+        where: { id: requestId },
+        data: {
+          status: data.status === "ACCEPTED" ? "ACCEPTED" : "REJECTED",
+          reviewedById: userId,
+          reviewedAt: new Date(),
+        },
+        include: { requester: { select: { id: true, name: true, email: true } } },
+      });
+
+      // Se aceita, adiciona como membro com role padrão
+      if (data.status === "ACCEPTED") {
+        const defaultRole = await tx.projectRole.findFirst({ where: { projectId, isDefault: true } });
+        if (defaultRole) {
+          await tx.projectMember.upsert({
+            where: { projectId_userId: { projectId, userId: request.requesterId } },
+            create: { projectId, userId: request.requesterId, roleId: defaultRole.id, status: "ACTIVE" },
+            update: { roleId: defaultRole.id, status: "ACTIVE", joinedAt: new Date(), leftAt: null, removedAt: null },
+          });
+        }
+      }
+
+      await tx.projectEvent.create({
+        data: { projectId, actorId: userId, eventType: "CONTRIBUTION_RESOLVED", details: { requestId, status: data.status } },
+      });
+
+      return updated;
+    });
+  }
+
+  /**
+   * Cancela própria solicitação (requer ser o requester)
+   */
+  async withdrawContributionRequest(userId: number, projectId: number, requestId: number) {
+    const request = await prisma.projectContributionRequest.findFirst({ where: { id: requestId, projectId, requesterId: userId } });
+    if (!request) throw new NotFoundError("Solicitação de contribuição", requestId);
+    if (request.status !== "PENDING") throw new ConflictError("Apenas solicitações pendentes podem ser canceladas");
+
+    return prisma.$transaction(async (tx) => {
+      await tx.projectContributionRequest.update({ where: { id: requestId }, data: { status: "WITHDRAWN" } });
+      await tx.projectEvent.create({ data: { projectId, actorId: userId, eventType: "CONTRIBUTION_WITHDRAWN", details: { requestId } } });
+      return { withdrawn: true };
+    });
+  }
+
+  // ----------------------------------------------------------
+  // CONTRIBUTION ATTACHMENTS
+  // ----------------------------------------------------------
+
+  /**
+   * Gera presigned URL para anexo em solicitação de contribuição
+   */
+  async createContributionAttachmentPresignedUrl(userId: number, projectId: number, requestId: number, data: CreateContributionAttachmentInput) {
+    await this.requireProjectVisibility(projectId, userId);
+
+    const request = await prisma.projectContributionRequest.findFirst({ where: { id: requestId, projectId } });
+    if (!request) throw new NotFoundError("Solicitação de contribuição", requestId);
+    if (request.requesterId !== userId) throw new ForbiddenError("Apenas o solicitante pode anexar arquivos");
+
+    if (!isAllowedMimeType(data.mimeType) || !isValidFileSize(data.sizeBytes)) {
+      throw new ValidationError("Tipo ou tamanho de arquivo inválido");
+    }
+
+    const key = generateStorageKey(STORAGE_PREFIXES.CONTRIBUTION_ATTACHMENT, userId, data.originalName);
+    const { uploadUrl } = await generateUploadPresignedUrl(key, data.mimeType);
+
+    await prisma.projectContributionAttachment.create({
+      data: { requestId, originalName: data.originalName, storageKey: key, mimeType: data.mimeType, sizeBytes: BigInt(data.sizeBytes) },
+    });
+
+    return { uploadUrl, key, downloadUrl: await generateDownloadPresignedUrl(key) };
+  }
+
+  /**
+   * Remove anexo de solicitação
+   */
+  async deleteContributionAttachment(userId: number, projectId: number, requestId: number, attachmentId: number) {
+    const request = await prisma.projectContributionRequest.findFirst({ where: { id: requestId, projectId } });
+    if (!request) throw new NotFoundError("Solicitação de contribuição", requestId);
+
+    const attachment = await prisma.projectContributionAttachment.findFirst({ where: { id: attachmentId, requestId } });
+    if (!attachment) throw new NotFoundError("Anexo", attachmentId);
+
+    // Apenas requester ou reviewer/admin pode remover
+    const membership = await this.getProjectMembership(projectId, userId);
+    const isOwner = await this.isProjectOwner(projectId, userId);
+    const canReview = membership ? this.hasProjectPermission(membership, "REVIEW_CONTRIBUTIONS") : isOwner;
+
+    if (request.requesterId !== userId && !canReview) {
+      throw new ForbiddenError("Você não tem permissão para remover este anexo");
+    }
+
+    // Note: deleteObject do storage seria ideal aqui
+    await prisma.projectContributionAttachment.delete({ where: { id: attachmentId } });
+  }
+
+  /**
+   * Gera URL de download para anexo de solicitação de contribuição
+   */
+  async getContributionAttachmentDownloadUrl(userId: number, projectId: number, requestId: number, attachmentId: number) {
+    await this.requireProjectVisibility(projectId, userId);
+
+    const request = await prisma.projectContributionRequest.findFirst({ where: { id: requestId, projectId } });
+    if (!request) throw new NotFoundError("Solicitação de contribuição", requestId);
+
+    const attachment = await prisma.projectContributionAttachment.findFirst({ where: { id: attachmentId, requestId } });
+    if (!attachment) throw new NotFoundError("Anexo", attachmentId);
+
+    // Permissão: requester, reviewer/admin, ou membro se solicitação aceita
+    const membership = await this.getProjectMembership(projectId, userId);
+    const isOwner = await this.isProjectOwner(projectId, userId);
+    const canReview = membership ? this.hasProjectPermission(membership, "REVIEW_CONTRIBUTIONS") : isOwner;
+    const isRequester = request.requesterId === userId;
+    const isMemberWithAccess = request.status === "ACCEPTED" && membership;
+
+    if (!isRequester && !canReview && !isMemberWithAccess) {
+      throw new ForbiddenError("Você não tem permissão para acessar este anexo");
+    }
+
+    const downloadUrl = await generateDownloadPresignedUrl(attachment.storageKey);
+    return { downloadUrl };
+  }
+
+  // ----------------------------------------------------------
+  // HELPER METHODS FOR PERMISSIONS
+  // ----------------------------------------------------------
+
+  /**
+   * Verifica se usuário tem permissão no projeto (requer membership ativo)
+   */
+  private async requireProjectPermission(projectId: number, userId: number, permission: string) {
+    const membership = await prisma.projectMember.findFirst({
+      where: { projectId, userId, status: "ACTIVE" },
+      include: { role: { include: { permissions: true } }, permissionOverrides: true },
+    });
+
+    if (!membership) throw new ForbiddenError("Você não é membro deste projeto");
+
+    const override = membership.permissionOverrides.find((p) => p.permission === permission);
+    const allowed = override?.allowed ?? membership.role.permissions.some((p) => p.permission === permission && p.allowed);
+
+    if (!allowed) throw new ForbiddenError(`Permissão necessária: ${permission}`);
+
+    return { membership };
+  }
+
+  /**
+   * Busca membership do usuário no projeto
+   */
+  private async getProjectMembership(projectId: number, userId: number) {
+    return prisma.projectMember.findFirst({
+      where: { projectId, userId, status: "ACTIVE" },
+      include: { role: { include: { permissions: true } }, permissionOverrides: true },
+    });
+  }
+
+  /**
+   * Verifica se usuário é owner do projeto
+   */
+  private async isProjectOwner(projectId: number, userId: number) {
+    const project = await prisma.project.findUnique({
+      where: { id: projectId, deletedAt: null },
+      select: { ownerUserId: true },
+    });
+    return project?.ownerUserId === userId;
+  }
+
+  /**
+   * Verifica se membership tem permissão específica
+   */
+  private hasProjectPermission(membership: Awaited<ReturnType<typeof this.getProjectMembership>>, permission: string): boolean {
+    if (!membership) return false;
+    const override = membership.permissionOverrides.find((p) => p.permission === permission);
+    return override?.allowed ?? membership.role.permissions.some((p) => p.permission === permission && p.allowed);
   }
 }
 
