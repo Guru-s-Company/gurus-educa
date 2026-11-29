@@ -322,6 +322,16 @@ export class ProfileService {
    * Exclusão definitiva da conta (hard delete)
    * Remove usuário e todos os dados relacionados em cascata
    * Requer confirmação de senha
+   *
+   * ORDEM CRÍTICA DE DELEÇÃO (respeita FKs com onDelete: Restrict):
+   * 1. Dependentes de OrganizationMember (canais, mensagens, convites, tarefas, eventos)
+   * 2. OrganizationMember
+   * 3. Dependentes de Enrollment (presenças, membros de entrega)
+   * 4. Enrollment
+   * 5. Dependentes de ProjectMember (assignees de tarefas)
+   * 6. ProjectMember
+   * 7. Demais relações diretas do User
+   * 8. User
    */
   async deleteAccount(userId: number, data: DeleteAccountInput): Promise<void> {
     const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -331,8 +341,6 @@ export class ProfileService {
     if (!valid) throw new ForbiddenError("Senha incorreta");
 
     // Verifica se o usuário é owner de organizações ou projetos que não podem ser deletados em cascata
-    // (Prisma fará cascade delete nas relações configuradas com onDelete: Cascade)
-    // Mas precisamos verificar se há organizações/projetos onde ele é owner
     const ownedOrgs = await prisma.organization.count({ where: { ownerId: userId } });
     const ownedProjects = await prisma.project.count({ where: { ownerUserId: userId } });
 
@@ -343,59 +351,140 @@ export class ProfileService {
     }
 
     await prisma.$transaction(async (tx) => {
-      // O Prisma fará cascade delete nas relações configuradas
-      // Refresh tokens
-      await tx.refreshToken.deleteMany({ where: { userId } });
-      // User roles
-      await tx.userRole.deleteMany({ where: { userId } });
-      // Enrollments
-      await tx.enrollment.deleteMany({ where: { userId } });
-      // Contents authored
-      await tx.learningContent.deleteMany({ where: { createdById: userId } });
-      // Organization memberships
-      await tx.organizationMember.deleteMany({ where: { userId } });
-      // Organization join requests
-      await tx.organizationJoinRequest.deleteMany({ where: { userId } });
-      // Organization invites
-      await tx.organizationInvite.deleteMany({ where: { targetUserId: userId } });
-      // Direct conversations
-      await tx.directConversation.deleteMany({ where: { OR: [{ userAId: userId }, { userBId: userId }] } });
-      // Direct messages
-      await tx.directMessage.deleteMany({ where: { authorId: userId } });
-      // Project memberships
-      await tx.projectMember.deleteMany({ where: { userId } });
-      // Project versions
-      await tx.projectVersion.deleteMany({ where: { createdById: userId } });
-      // Project files
-      await tx.projectFile.deleteMany({ where: { uploadedById: userId } });
-      // Project contribution requests
-      await tx.projectContributionRequest.deleteMany({ where: { requesterId: userId } });
-      // Project tasks
-      await tx.projectTask.deleteMany({ where: { createdById: userId } });
-      // Project likes
-      await tx.projectLike.deleteMany({ where: { userId } });
-      // Project favorites
-      await tx.projectFavorite.deleteMany({ where: { userId } });
-      // Project events
-      await tx.projectEvent.deleteMany({ where: { actorId: userId } });
-      // Channel message mentions
-      await tx.channelMessageMention.deleteMany({ where: { userId } });
-
-      // Busca IDs dos membros da organização do usuário
+      // ============================================================
+      // PASSO 1: Busca IDs de OrganizationMember e ProjectMember ANTES de deletar
+      // ============================================================
       const orgMemberIds = (
         await tx.organizationMember.findMany({ where: { userId }, select: { id: true } })
       ).map((m) => m.id);
 
-      // Organization tasks created
+      const projectMemberIds = (
+        await tx.projectMember.findMany({ where: { userId }, select: { id: true } })
+      ).map((m) => m.id);
+
+      const enrollmentIds = (
+        await tx.enrollment.findMany({ where: { userId }, select: { id: true } })
+      ).map((e) => e.id);
+
+      // ============================================================
+      // PASSO 2: Deleta dependentes de OrganizationMember (FKs Restrict)
+      // OrganizationChannel.createdBy, ChannelMessage.author,
+      // OrganizationInvite.createdBy, OrganizationTask.createdBy,
+      // OrganizationTaskAssignee.member, OrganizationEvent.actor
+      // ============================================================
       if (orgMemberIds.length > 0) {
+        // Channel messages (referenciam authorMemberId)
+        await tx.channelMessage.deleteMany({ where: { authorMemberId: { in: orgMemberIds } } });
+
+        // Organization channels (referenciam createdByMemberId)
+        await tx.organizationChannel.deleteMany({ where: { createdByMemberId: { in: orgMemberIds } } });
+
+        // Organization invites (referenciam createdByMemberId)
+        await tx.organizationInvite.deleteMany({ where: { createdByMemberId: { in: orgMemberIds } } });
+
+        // Organization tasks (referenciam createdByMemberId)
         await tx.organizationTask.deleteMany({ where: { createdByMemberId: { in: orgMemberIds } } });
-        // Organization task assignees
+
+        // Organization task assignees (referenciam memberId)
         await tx.organizationTaskAssignee.deleteMany({ where: { memberId: { in: orgMemberIds } } });
-        // Organization events
+
+        // Organization events (referenciam actorMemberId - onDelete: SetNull, mas limpar antes)
         await tx.organizationEvent.deleteMany({ where: { actorMemberId: { in: orgMemberIds } } });
+
+        // Organization join requests reviewed (referenciam reviewedByMemberId)
+        await tx.organizationJoinRequest.deleteMany({ where: { reviewedByMemberId: { in: orgMemberIds } } });
       }
 
-      // Finalmente, deleta o usuário
+      // ============================================================
+      // PASSO 3: Deleta OrganizationMember
+      // ============================================================
+      await tx.organizationMember.deleteMany({ where: { userId } });
+
+      // ============================================================
+      // PASSO 4: Deleta dependentes de Enrollment (FKs Restrict)
+      // Attendance.enrollment, SubmissionMember.enrollment
+      // ============================================================
+      if (enrollmentIds.length > 0) {
+        // Attendances (referenciam enrollmentId - onDelete: Restrict)
+        await tx.attendance.deleteMany({ where: { enrollmentId: { in: enrollmentIds } } });
+
+        // Submission members (referenciam enrollmentId - onDelete: Cascade, mas limpar antes)
+        await tx.submissionMember.deleteMany({ where: { enrollmentId: { in: enrollmentIds } } });
+      }
+
+      // ============================================================
+      // PASSO 5: Deleta Enrollment
+      // ============================================================
+      await tx.enrollment.deleteMany({ where: { userId } });
+
+      // ============================================================
+      // PASSO 6: Deleta dependentes de ProjectMember (FKs Restrict)
+      // ProjectTaskAssignee.member
+      // ============================================================
+      if (projectMemberIds.length > 0) {
+        // Project task assignees (referenciam memberId - onDelete: Restrict)
+        await tx.projectTaskAssignee.deleteMany({ where: { memberId: { in: projectMemberIds } } });
+      }
+
+      // ============================================================
+      // PASSO 7: Deleta ProjectMember
+      // ============================================================
+      await tx.projectMember.deleteMany({ where: { userId } });
+
+      // ============================================================
+      // PASSO 8: Deleta relações diretas do User (FKs Cascade ou Restrict)
+      // ============================================================
+      // Refresh tokens (onDelete: Cascade)
+      await tx.refreshToken.deleteMany({ where: { userId } });
+
+      // User roles (onDelete: Cascade)
+      await tx.userRole.deleteMany({ where: { userId } });
+
+      // Contents authored (createdById - onDelete: SetNull, mas limpar)
+      await tx.learningContent.deleteMany({ where: { createdById: userId } });
+
+      // Organization join requests as requester (userId - onDelete: Restrict)
+      await tx.organizationJoinRequest.deleteMany({ where: { userId } });
+
+      // Organization invites as target (targetUserId - onDelete: Cascade)
+      await tx.organizationInvite.deleteMany({ where: { targetUserId: userId } });
+
+      // Direct conversations (userAId/userBId - onDelete: Restrict)
+      await tx.directConversation.deleteMany({ where: { OR: [{ userAId: userId }, { userBId: userId }] } });
+
+      // Direct messages (authorId - onDelete: Restrict)
+      await tx.directMessage.deleteMany({ where: { authorId: userId } });
+
+      // Channel message mentions (userId - onDelete: Restrict)
+      await tx.channelMessageMention.deleteMany({ where: { userId } });
+
+      // Project versions (createdById - onDelete: Restrict)
+      await tx.projectVersion.deleteMany({ where: { createdById: userId } });
+
+      // Project files (uploadedById - onDelete: Restrict)
+      await tx.projectFile.deleteMany({ where: { uploadedById: userId } });
+
+      // Project contribution requests (requesterId - onDelete: Restrict)
+      await tx.projectContributionRequest.deleteMany({ where: { requesterId: userId } });
+
+      // Project contribution requests reviewed (reviewedById - onDelete: SetNull)
+      await tx.projectContributionRequest.deleteMany({ where: { reviewedById: userId } });
+
+      // Project tasks (createdById - onDelete: Restrict)
+      await tx.projectTask.deleteMany({ where: { createdById: userId } });
+
+      // Project likes (userId - onDelete: Cascade)
+      await tx.projectLike.deleteMany({ where: { userId } });
+
+      // Project favorites (userId - onDelete: Cascade)
+      await tx.projectFavorite.deleteMany({ where: { userId } });
+
+      // Project events (actorId - onDelete: SetNull)
+      await tx.projectEvent.deleteMany({ where: { actorId: userId } });
+
+      // ============================================================
+      // PASSO 9: Finalmente, deleta o User
+      // ============================================================
       await tx.user.delete({ where: { id: userId } });
     });
   }
