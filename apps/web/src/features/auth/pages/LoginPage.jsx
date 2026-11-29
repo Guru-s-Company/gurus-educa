@@ -6,6 +6,7 @@ import PasswordField from "../../../app/components/ui/Field/PasswordField";
 import { useAuth } from "../../../app/providers/AuthContext";
 import AuthCard from "../components/AuthCard/AuthCard";
 import { mapApiFieldErrors, validateLoginForm } from "../utils/authValidation";
+import "./authTransition.css";
 import "./LoginPage.css";
 
 export default function LoginPage() {
@@ -46,7 +47,12 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page" aria-busy={isSubmitting}>
+    <main
+      className={`login-page auth-view ${
+        location.state?.authFrom === "register" ? "auth-view--from-left" : ""
+      }`}
+      aria-busy={isSubmitting}
+    >
       <AuthCard
         variant="login"
         mascotSide="right"
@@ -54,7 +60,9 @@ export default function LoginPage() {
         title="Entrar"
         footer={
           <>
-            <Link to="/cadastro">Ainda não tenho uma conta</Link>
+            <Link to="/cadastro" state={{ authFrom: "login" }}>
+              Ainda não tenho uma conta
+            </Link>
             <span className="login-page__hint">
               Use o e-mail cadastrado para acessar sua conta.
             </span>
