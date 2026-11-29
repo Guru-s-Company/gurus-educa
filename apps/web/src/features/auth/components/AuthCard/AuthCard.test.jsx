@@ -16,17 +16,15 @@ describe("AuthCard", () => {
     expect(screen.getByRole("link", { name: "Criar conta" })).toBeInTheDocument();
   });
 
-  it("reserva o espaço do mascote", () => {
-    const { container } = render(
+  it("mostra placeholder quando o mascote ainda não existe", () => {
+    render(
       <AuthCard title="Entrar">
         <p>Formulário</p>
       </AuthCard>,
     );
 
-    const slot = container.querySelector('[data-slot="mascote"]');
-    expect(slot).toBeInTheDocument();
-    expect(slot).toHaveAttribute("aria-hidden", "true");
-    expect(slot).toBeEmptyDOMElement();
+    expect(screen.getByText("Mascote do projeto")).toBeInTheDocument();
+    expect(screen.getByText("SVG em breve")).toBeInTheDocument();
   });
 
   it("renderiza o mascote quando fornecido", () => {
