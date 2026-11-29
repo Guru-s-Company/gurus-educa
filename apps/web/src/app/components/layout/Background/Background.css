@@ -16,17 +16,17 @@ body {
 
 /* ---------- Container das formas ---------- */
 .background {
+  /* Máscara do triângulo: cantos arredondados via stroke-linejoin round. */
+  --triangle-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 86.6' preserveAspectRatio='none'%3E%3Cpath d='M50 8 L92 80 L8 80 Z' fill='white' stroke='white' stroke-width='12' stroke-linejoin='round'/%3E%3C/svg%3E");
+
   position: fixed;
   inset: 0;
-  z-index: 0;
+  /* Fica atrás de todo o conteúdo do projeto: os layouts criam contexto de
+     empilhamento, então o z-index negativo garante que nenhuma forma cubra
+     componentes, textos ou formulários. */
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
-}
-
-/* O fundo ocupa a mesma área do layout, mas nunca deve cobrir seus filhos. */
-.app-layout > :not(.background),
-.public-layout > :not(.background) {
-  z-index: 1;
 }
 
 /* ---------- Forma base ---------- */
@@ -62,17 +62,17 @@ body {
   border-radius: 22%;
 }
 
+/* O triângulo usa máscara SVG para ter cantos arredondados (clip-path não
+   arredonda) e drop-shadow para a sombra dura igual às outras formas. */
 .background__shape--triangle {
   width: clamp(70px, 13vw, 140px);
   height: clamp(60.62px, 11.258vw, 121.24px);
   background-color: var(--shape-background);
   border: 0;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  clip-path: none;
   filter: drop-shadow(6px 6px 0 var(--shape-border));
-}
-
-.background__shape--triangle::after {
-  content: none;
+  -webkit-mask: var(--triangle-mask) center / 100% 100% no-repeat;
+  mask: var(--triangle-mask) center / 100% 100% no-repeat;
 }
 
 /* ---------- Mobile ---------- */
