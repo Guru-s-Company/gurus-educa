@@ -61,7 +61,16 @@ export default function AuthCard({
         Quando o SVG existir, basta passá-lo pela prop `mascot`.
       */}
       <div className="auth-card__mascot" aria-hidden="true" data-slot="mascote">
-        {mascot}
+        {mascot ?? (
+          <span className="auth-card__mascot-placeholder">
+            <span className="auth-card__mascot-placeholder-title">
+              Mascote do projeto
+            </span>
+            <span className="auth-card__mascot-placeholder-hint">
+              SVG em breve
+            </span>
+          </span>
+        )}
       </div>
     </section>
   );

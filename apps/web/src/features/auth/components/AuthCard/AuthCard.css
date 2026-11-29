@@ -88,20 +88,54 @@
     }
   }
 
-  /* Espaço reservado para o mascote: recebe o SVG quando existir. */
+  /* Espaço reservado para o mascote: recebe o SVG quando existir.
+     Enquanto não existe, mostra um placeholder; o card divide a tela com esta coluna. */
   &__mascot {
     display: grid;
     place-items: center;
-    padding: var(--spacing-lg);
+    min-height: 22rem;
+    padding: var(--spacing-xl);
 
+    background-color: var(--secondary-background);
     background-image: radial-gradient(
       var(--auth-card-accent-suave) 2px,
       transparent 2px
     );
     background-size: 18px 18px;
     background-position: center;
+    border: 3px dashed var(--borda-forte);
     border-radius: 20px;
-    opacity: 0.55;
+  }
+
+  &__mascot-placeholder {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    text-align: center;
+    color: var(--texto-auxiliar);
+  }
+
+  &__mascot-placeholder-title {
+    font-weight: 700;
+    color: var(--texto-secundario);
+  }
+
+  &__mascot-placeholder-hint {
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 60rem) {
+    grid-template-columns: minmax(0, 1fr);
+
+    &--mascot-left .auth-card__panel,
+    &--mascot-left .auth-card__mascot {
+      order: initial;
+    }
+
+    /* Em telas estreitas o mascote fica abaixo do formulário. */
+    &__mascot {
+      min-height: 8rem;
+    }
   }
 
   @media (max-width: 60rem) {
