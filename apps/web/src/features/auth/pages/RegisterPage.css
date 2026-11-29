@@ -6,14 +6,14 @@
   align-content: center;
   color: var(--foreground);
 
-  &__error {
+  .register-page__error {
     margin: 0;
     color: var(--perigo);
     font-weight: 700;
     text-align: center;
   }
 
-  &__hint {
+  .register-page__hint {
     color: var(--texto-auxiliar);
     font-size: 0.85rem;
     text-align: center;

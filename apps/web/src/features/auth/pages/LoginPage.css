@@ -6,7 +6,7 @@
   align-content: center;
   color: var(--foreground);
 
-  &__form {
+  .login-page__form {
     display: grid;
     gap: var(--spacing-md);
     width: 100%;
@@ -16,13 +16,13 @@
     }
   }
 
-  &__error {
+  .login-page__error {
     margin: 0;
     color: var(--perigo);
     font-weight: 700;
   }
 
-  &__hint {
+  .login-page__hint {
     color: var(--texto-auxiliar);
     font-size: 0.85rem;
     text-align: center;
