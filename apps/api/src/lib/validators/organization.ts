@@ -196,6 +196,52 @@ export const attachmentPresignSchema = z.object({
 }).strict();
 
 // ============================================================
+// ORGANIZATION TASKS
+// ============================================================
+
+export const organizationTaskIdParamSchema = z.object({
+  id: z.string().regex(/^\d+$/, "ID da organização deve ser numérico").transform(Number),
+  taskId: z.string().regex(/^\d+$/, "ID da tarefa deve ser numérico").transform(Number),
+});
+
+export const createOrganizationTaskSchema = z.object({
+  title: z.string().trim().min(2).max(200),
+  description: z.string().trim().max(5000).optional().nullable(),
+  dueAt: z.coerce.date().optional().nullable(),
+  assigneeMemberIds: z.array(z.coerce.number().int().positive()).max(50).optional().default([]),
+}).strict();
+
+export const updateOrganizationTaskSchema = z.object({
+  title: z.string().trim().min(2).max(200).optional(),
+  description: z.string().trim().max(5000).optional().nullable(),
+  status: z.enum(["TODO", "IN_PROGRESS", "DONE", "CANCELLED"]).optional(),
+  dueAt: z.coerce.date().optional().nullable(),
+  assigneeMemberIds: z.array(z.coerce.number().int().positive()).max(50).optional(),
+}).strict();
+
+export const listOrganizationTasksQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  sortBy: z.enum(["createdAt", "updatedAt", "dueAt", "title"]).optional().default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
+  status: z.enum(["TODO", "IN_PROGRESS", "DONE", "CANCELLED", "all"]).optional().default("all"),
+  assigneeMemberId: z.coerce.number().int().positive().optional(),
+}).strict();
+
+// ============================================================
+// ORGANIZATION EVENTS (History/Logs)
+// ============================================================
+
+export const listOrganizationEventsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  sortBy: z.enum(["createdAt"]).optional().default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
+  eventType: z.string().trim().max(100).optional(),
+  actorMemberId: z.coerce.number().int().positive().optional(),
+}).strict();
+
+// ============================================================
 // TYPES (inferidos dos schemas)
 // ============================================================
 
@@ -206,3 +252,7 @@ export type CreateRoleInput = z.infer<typeof createRoleSchema>;
 export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;
 export type CreateInviteInput = z.infer<typeof createInviteSchema>;
 export type ListMembersQuery = z.infer<typeof listMembersQuerySchema>;
+export type CreateOrganizationTaskInput = z.infer<typeof createOrganizationTaskSchema>;
+export type UpdateOrganizationTaskInput = z.infer<typeof updateOrganizationTaskSchema>;
+export type ListOrganizationTasksQuery = z.infer<typeof listOrganizationTasksQuerySchema>;
+export type ListOrganizationEventsQuery = z.infer<typeof listOrganizationEventsQuerySchema>;
