@@ -3,9 +3,10 @@
   --auth-card-accent-suave: var(--roxo-suave);
 
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--spacing-2xl);
   align-items: stretch;
-  width: min(100%, 56rem);
+  width: min(100%, 72rem);
   margin: 0 auto;
 
   &.auth-card--register {
@@ -14,7 +15,7 @@
   }
 
   &.auth-card--mascot-left {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 
     .auth-card__panel {
       order: 2;
@@ -37,7 +38,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-lg);
-    padding: var(--spacing-xl);
+    padding: var(--spacing-2xl);
 
     background-color: var(--apoio);
     border: 3px solid var(--border);
@@ -125,6 +126,7 @@
 
   @media (max-width: 60rem) {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-lg);
 
     &.auth-card--mascot-left .auth-card__panel,
     &.auth-card--mascot-left .auth-card__mascot {

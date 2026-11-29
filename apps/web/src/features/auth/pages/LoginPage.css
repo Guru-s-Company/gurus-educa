@@ -1,6 +1,6 @@
 .login-page {
   display: grid;
-  width: min(100%, 56rem);
+  width: min(100%, 72rem);
   min-height: 100dvh;
   margin: 0 auto;
   align-content: center;
