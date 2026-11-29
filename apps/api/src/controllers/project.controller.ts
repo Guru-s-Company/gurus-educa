@@ -9,6 +9,10 @@ import type {
   UpdateProjectInput,
   UpdateProjectRoleInput,
   UpdateProjectTaskInput,
+  CreateContributionInput,
+  ResolveContributionInput,
+  ContributionListQuery,
+  CreateContributionAttachmentInput,
 } from "../lib/validators/project";
 
 export class ProjectController {
@@ -618,7 +622,7 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.createContributionRequest(Number(req.user.sub), projectId, req.body.message);
+      const result = await projectService.createContributionRequest(Number(req.user.sub), projectId, req.body as CreateContributionInput);
       res.status(201).json(result);
     } catch (err) {
       next(err);
@@ -639,10 +643,7 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const page = Number(req.query.page ?? 1);
-      const limit = Number(req.query.limit ?? 20);
-      const status = req.query.status as "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | undefined;
-      const result = await projectService.listContributionRequests(Number(req.user.sub), projectId, page, limit, status);
+      const result = await projectService.listContributionRequests(Number(req.user.sub), projectId, req.query as unknown as ContributionListQuery);
       res.json(result);
     } catch (err) {
       next(err);
@@ -653,7 +654,7 @@ export class ProjectController {
    * GET /projects/:id/contributions/mine
    * Listar minhas solicitações de contribuição - requer ser membro ativo
    * Middleware: requireProjectMembership
-   * Query: ProjectHistoryQuery (page, limit)
+   * Query: ContributionListQuery (page, limit, status)
    * Response: 200 { data: ContributionRequest[], pagination }
    */
   async listMyContributionRequests(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -662,10 +663,7 @@ export class ProjectController {
         res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
         return;
       }
-      const projectId = Number(req.params.id);
-      const page = Number(req.query.page ?? 1);
-      const limit = Number(req.query.limit ?? 20);
-      const result = await projectService.listMyContributionRequests(Number(req.user.sub), projectId, page, limit);
+      const result = await projectService.listMyContributionRequests(Number(req.user.sub), req.query as unknown as ContributionListQuery);
       res.json(result);
     } catch (err) {
       next(err);
@@ -691,7 +689,7 @@ export class ProjectController {
         Number(req.user.sub),
         projectId,
         requestId,
-        req.body.status,
+        req.body as ResolveContributionInput,
       );
       res.json(result);
     } catch (err) {
@@ -721,13 +719,12 @@ export class ProjectController {
   }
 
   /**
-   * POST /projects/:id/contributions/:requestId/attachments/presign
-   * Gerar presigned URL para anexo da solicitação - requer ser o solicitante
-   * Middleware: requireProjectMembership (base), verificação no service
-   * Body: ContributionAttachmentInput { originalName, mimeType, sizeBytes }
-   * Response: 201 { uploadUrl, key, id }
+   * GET /projects/:id/contributions/:requestId
+   * Detalhes de uma solicitação
+   * Middleware: requireProjectMembership (base), verificação fina no service
+   * Response: 200 ContributionRequest
    */
-  async createContributionAttachmentUpload(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async getContributionRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) {
         res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
@@ -735,13 +732,57 @@ export class ProjectController {
       }
       const projectId = Number(req.params.id);
       const requestId = Number(req.params.requestId);
-      const result = await projectService.createContributionAttachmentUpload(
+      const result = await projectService.getContributionRequest(Number(req.user.sub), projectId, requestId);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /projects/:id/contributions/:requestId/attachments/presign
+   * Gerar presigned URL para anexo da solicitação - requer ser o solicitante
+   * Middleware: requireProjectMembership (base), verificação no service
+   * Body: CreateContributionAttachmentInput { originalName, mimeType, sizeBytes }
+   * Response: 201 { uploadUrl, key, downloadUrl }
+   */
+  async createContributionAttachmentPresignedUrl(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const projectId = Number(req.params.id);
+      const requestId = Number(req.params.requestId);
+      const result = await projectService.createContributionAttachmentPresignedUrl(
         Number(req.user.sub),
         projectId,
         requestId,
-        req.body,
+        req.body as CreateContributionAttachmentInput,
       );
       res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * DELETE /projects/:id/contributions/:requestId/attachments/:attachmentId
+   * Remover anexo da solicitação
+   * Middleware: requireProjectMembership (base), verificação fina no service
+   * Response: 204
+   */
+  async deleteContributionAttachment(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const projectId = Number(req.params.id);
+      const requestId = Number(req.params.requestId);
+      const attachmentId = Number(req.params.attachmentId);
+      await projectService.deleteContributionAttachment(Number(req.user.sub), projectId, requestId, attachmentId);
+      res.status(204).send();
     } catch (err) {
       next(err);
     }
