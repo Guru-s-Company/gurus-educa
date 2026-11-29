@@ -1,54 +1,37 @@
 /* Transição em slider entre as views de login e cadastro.
-   A direção vem do state da navegação: a view entra pela lateral de onde
-   veio o clique. */
-.auth-view {
-  animation: auth-view-fade var(--duration-slow) var(--easing-standard) both;
-}
-
+   A direção vem do state da navegação: a view entra arrastada pela lateral
+   de onde veio o clique. Sem fade — só deslocamento horizontal. */
 .auth-view--from-left {
-  animation-name: auth-view-in-left;
+  animation: auth-view-in-left var(--duration-slow) var(--easing-standard) both;
 }
 
 .auth-view--from-right {
-  animation-name: auth-view-in-right;
-}
-
-@keyframes auth-view-fade {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+  animation: auth-view-in-right var(--duration-slow) var(--easing-standard) both;
 }
 
 @keyframes auth-view-in-left {
   from {
-    opacity: 0;
-    translate: -4rem 0;
+    transform: translateX(-100%);
   }
 
   to {
-    opacity: 1;
-    translate: 0 0;
+    transform: translateX(0);
   }
 }
 
 @keyframes auth-view-in-right {
   from {
-    opacity: 0;
-    translate: 4rem 0;
+    transform: translateX(100%);
   }
 
   to {
-    opacity: 1;
-    translate: 0 0;
+    transform: translateX(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-view {
+  .auth-view--from-left,
+  .auth-view--from-right {
     animation: none;
   }
 }
