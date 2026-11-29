@@ -204,6 +204,12 @@ export const contributionAttachmentSchema = z.object({
   sizeBytes: z.coerce.number().int().positive().max(50 * 1024 * 1024),
 }).strict();
 
+export const createContributionAttachmentSchema = z.object({
+  originalName: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().min(1).max(255),
+  sizeBytes: z.coerce.number().int().positive().max(50 * 1024 * 1024),
+}).strict();
+
 // ============================================================
 // HISTORY / EVENTS
 // ============================================================
@@ -221,3 +227,7 @@ export type CreateProjectRoleInput = z.infer<typeof createProjectRoleSchema>;
 export type UpdateProjectRoleInput = z.infer<typeof updateProjectRoleSchema>;
 export type CreateProjectTaskInput = z.infer<typeof createProjectTaskSchema>;
 export type UpdateProjectTaskInput = z.infer<typeof updateProjectTaskSchema>;
+export type CreateContributionInput = z.infer<typeof createContributionSchema>;
+export type ResolveContributionInput = z.infer<typeof resolveContributionSchema>;
+export type ContributionListQuery = z.infer<typeof contributionListQuerySchema>;
+export type CreateContributionAttachmentInput = z.infer<typeof createContributionAttachmentSchema>;
