@@ -79,15 +79,25 @@ export default function BackgroundShapes() {
           s.y - s.height / 2
         }px) rotate(${s.rot}deg)`;
 
-        if (SHAPES[i].shadow && SHAPES[i].name !== "triangle") {
+        if (SHAPES[i].shadow) {
           // Desfaz a rotação no vetor da sombra: ela fica sempre p/ baixo-direita
           const t = (s.rot * Math.PI) / 180;
           const d = SHADOW_DISTANCE;
           const lx = d * Math.cos(t) + d * Math.sin(t);
           const ly = d * Math.cos(t) - d * Math.sin(t);
-          el.style.boxShadow = `${lx.toFixed(2)}px ${ly.toFixed(
-            2
-          )}px 0 ${SHADOW_COLOR}`;
+
+          if (SHAPES[i].name === "triangle") {
+            // O triângulo é recortado por máscara: box-shadow não segue o
+            // recorte, então a sombra dura vem de drop-shadow com o offset
+            // contra-rotacionado (mesma lógica do box-shadow das outras).
+            el.style.filter = `drop-shadow(${lx.toFixed(2)}px ${ly.toFixed(
+              2
+            )}px 0 ${SHADOW_COLOR})`;
+          } else {
+            el.style.boxShadow = `${lx.toFixed(2)}px ${ly.toFixed(
+              2
+            )}px 0 ${SHADOW_COLOR}`;
+          }
         }
       });
     };

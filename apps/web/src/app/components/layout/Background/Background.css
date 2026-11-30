@@ -63,14 +63,15 @@ body {
 }
 
 /* O triângulo usa máscara SVG para ter cantos arredondados (clip-path não
-   arredonda) e drop-shadow para a sombra dura igual às outras formas. */
+   arredonda). A sombra dura neobrutalista é aplicada via drop-shadow no JS,
+   porque o offset precisa ser contra-rotacionado a cada frame (a forma gira)
+   e box-shadow não acompanha o recorte da máscara. */
 .background__shape--triangle {
   width: clamp(70px, 13vw, 140px);
   height: clamp(60.62px, 11.258vw, 121.24px);
   background-color: var(--shape-background);
   border: 0;
   clip-path: none;
-  filter: drop-shadow(6px 6px 0 var(--shape-border));
   -webkit-mask: var(--triangle-mask) center / 100% 100% no-repeat;
   mask: var(--triangle-mask) center / 100% 100% no-repeat;
 }
