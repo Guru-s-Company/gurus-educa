@@ -9,7 +9,8 @@ import "./AuthSlider.css";
  * Slider de login e cadastro.
  *
  * As duas views ficam montadas lado a lado e a trilha desliza entre elas,
- * então a view que sai só desaparece quando sai da tela.
+ * então a view que sai permanece visível durante o arraste e some só ao sair
+ * da tela.
  */
 export default function AuthSlider() {
   const location = useLocation();

@@ -14,7 +14,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route path={["/login", "/cadastro"]} element={<AuthSlider />} />
+          <Route path="/login" element={<AuthSlider />} />
+          <Route path="/cadastro" element={<AuthSlider />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
