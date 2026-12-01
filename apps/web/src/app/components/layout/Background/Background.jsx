@@ -75,25 +75,26 @@ export default function BackgroundShapes() {
         const s = states[i];
         if (!el || !s.size) return;
 
-        el.style.transform = `translate(${s.x - s.size / 2}px, ${
-          s.y - s.height / 2
-        }px) rotate(${s.rot}deg)`;
+        if (SHAPES[i].name === "triangle") {
+          // Wrapper: drop-shadow nace fora da máscara, sem recorte
+          el.style.transform = `translate(${s.x - s.size / 2}px, ${
+            s.y - s.height / 2
+          }px)`;
+          el.style.filter = `drop-shadow(${SHADOW_DISTANCE}px ${SHADOW_DISTANCE}px 0 ${SHADOW_COLOR})`;
+          if (el.firstElementChild) {
+            el.firstElementChild.style.transform = `rotate(${s.rot}deg)`;
+          }
+        } else {
+          el.style.transform = `translate(${s.x - s.size / 2}px, ${
+            s.y - s.height / 2
+          }px) rotate(${s.rot}deg)`;
 
-        if (SHAPES[i].shadow) {
-          // Desfaz a rotação no vetor da sombra: ela fica sempre p/ baixo-direita
-          const t = (s.rot * Math.PI) / 180;
-          const d = SHADOW_DISTANCE;
-          const lx = d * Math.cos(t) + d * Math.sin(t);
-          const ly = d * Math.cos(t) - d * Math.sin(t);
-
-          if (SHAPES[i].name === "triangle") {
-            // O triângulo é recortado por máscara: box-shadow não segue o
-            // recorte, então a sombra dura vem de drop-shadow com o offset
-            // contra-rotacionado (mesma lógica do box-shadow das outras).
-            el.style.filter = `drop-shadow(${lx.toFixed(2)}px ${ly.toFixed(
-              2
-            )}px 0 ${SHADOW_COLOR})`;
-          } else {
+          if (SHAPES[i].shadow) {
+            // Desfaz a rotação no vetor da sombra: ela fica sempre p/ baixo-direita
+            const t = (s.rot * Math.PI) / 180;
+            const d = SHADOW_DISTANCE;
+            const lx = d * Math.cos(t) + d * Math.sin(t);
+            const ly = d * Math.cos(t) - d * Math.sin(t);
             el.style.boxShadow = `${lx.toFixed(2)}px ${ly.toFixed(
               2
             )}px 0 ${SHADOW_COLOR}`;
@@ -166,13 +167,20 @@ export default function BackgroundShapes() {
 
   return (
     <div className="background" aria-hidden="true">
-      {SHAPES.map((shape, i) => (
-        <span
-          key={`${shape.name}-${i}`}
-          ref={(el) => (refs.current[i] = el)}
-          className={`background__shape background__shape--${shape.name}`}
-        />
-      ))}
+      {SHAPES.map((shape, i) => {
+        const isTriangle = shape.name === "triangle";
+        return (
+          <span
+            key={`${shape.name}-${i}`}
+            ref={(el) => (refs.current[i] = el)}
+            className={`background__shape background__shape--${shape.name} ${
+              isTriangle ? "background__shape--wrap" : ""
+            }`}
+          >
+            {isTriangle && <span className="background__shape__inner" />}
+          </span>
+        );
+      })}
     </div>
   );
 }

@@ -9,6 +9,11 @@
   width: min(100%, 72rem);
   margin: 0 auto;
 
+  /* O card ocupa toda a altura do painel do slider; ambos os painéis
+     já esticam para a mesma altura na trilha, então os cards de login e
+     cadastro ficam com a mesma altura. */
+  height: 100%;
+
   &.auth-card--register {
     --auth-card-accent: var(--verde-forte);
     --auth-card-accent-suave: var(--verde-suave);
@@ -31,6 +36,11 @@
     flex-direction: column;
     gap: var(--spacing-lg);
     padding: var(--spacing-2xl);
+
+    /* Âncora da camada de transição de etapas do cadastro, que cobre o card
+       inteiro (cabeçalho, conteúdo e rodapé). */
+    position: relative;
+    overflow: hidden;
 
     background-color: var(--apoio);
     border: 3px solid var(--border);
@@ -67,6 +77,9 @@
   .auth-card__content {
     display: grid;
     gap: var(--spacing-md);
+    /* Preenche a altura restante do painel para o card não ficar mais
+       baixo que o painel (cards de login e cadastro com a mesma altura). */
+    flex: 1;
   }
 
   .auth-card__footer {

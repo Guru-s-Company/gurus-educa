@@ -2,9 +2,11 @@
    tamanho do form de login. */
 .register-form {
   width: 100%;
-  min-height: 500px;
+  min-height: 0;
 
-  position: relative;
+  /* Sem `position: relative` aqui: a camada de transição precisa se ancorar
+     no painel do AuthCard (`.auth-card__panel`) para cobrir o card inteiro,
+     e não apenas a área do formulário. */
   isolation: isolate;
   overflow: visible;
 
