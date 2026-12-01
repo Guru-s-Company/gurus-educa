@@ -11,6 +11,8 @@
     "test:all": "npm run test:auth && npm run test:phase2",
     "typecheck": "tsc -p tsconfig.json",
     "db:generate": "prisma generate",
+    "db:local": "node scripts/dev-db.mjs",
+    "db:roles": "tsx scripts/dev-roles.ts",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio"
@@ -31,6 +33,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-socket": "^0.3.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

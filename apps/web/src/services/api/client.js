@@ -38,6 +38,17 @@ export const apiClient = {
       credentials: "include",
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
+    }).catch((networkError) => {
+      // O navegador só lança aqui quando a requisição nem chega à API
+      // (API fora do ar, porta errada ou bloqueio de CORS).
+      if (networkError.name === "AbortError") {
+        throw networkError;
+      }
+
+      throw new ApiError(
+        "Não foi possível conectar à API. Verifique se o servidor está em execução.",
+        { status: 0, code: "NETWORK_ERROR" },
+      );
     });
     const payload = await parseResponse(response);
 
