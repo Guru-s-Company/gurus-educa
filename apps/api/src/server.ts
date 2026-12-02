@@ -18,6 +18,7 @@ import adminRoutes from "./routes/admin";
 import { AuthError } from "./services/auth.service";
 import { AppError, isAppError } from "./lib/errors";
 import { requireAuth } from "./middlewares/auth";
+import { globalRateLimiter, authRateLimiter, adminRateLimiter } from "./middlewares/rateLimiter";
 
 const app = express();
 
@@ -48,6 +49,9 @@ app.use(
 app.use(cookieParser());
 app.use(express.json());
 
+// Rate limiting global
+app.use(globalRateLimiter);
+
 // Request logging (desenvolvimento)
 if (process.env.NODE_ENV !== "production") {
   app.use((req, _res, next) => {
@@ -62,8 +66,8 @@ app.get("/health", async (_req, res) => {
   res.json({ status: "ok", db: "up" });
 });
 
-// Rotas de autenticação
-app.use("/auth", authRoutes);
+// Rotas de autenticação (rate limiting estrito)
+app.use("/auth", authRateLimiter, authRoutes);
 
 // Rotas de perfil
 app.use("/profile", profileRoutes);
@@ -110,7 +114,7 @@ app.use("/conversations", directRoutes);
 // ============================================================
 // FASE 6: ADMIN
 // ============================================================
-app.use("/admin", adminRoutes);
+app.use("/admin", adminRateLimiter, adminRoutes);
 
 // Exemplo de rota protegida (para teste)
 app.get("/auth/protected", requireAuth, (req: Request, res: Response) => {
