@@ -14,6 +14,7 @@ import attendanceRoutes from "./routes/attendance";
 import organizationRoutes from "./routes/organizations";
 import projectRoutes from "./routes/projects";
 import directRoutes from "./routes/directs";
+import adminRoutes from "./routes/admin";
 import { AuthError } from "./services/auth.service";
 import { AppError, isAppError } from "./lib/errors";
 import { requireAuth } from "./middlewares/auth";
@@ -106,6 +107,11 @@ app.use("/projects", projectRoutes);
 // ============================================================
 app.use("/conversations", directRoutes);
 
+// ============================================================
+// FASE 6: ADMIN
+// ============================================================
+app.use("/admin", adminRoutes);
+
 // Exemplo de rota protegida (para teste)
 app.get("/auth/protected", requireAuth, (req: Request, res: Response) => {
   res.json({ message: "Rota protegida funcionando!", user: req.user });
@@ -185,4 +191,5 @@ app.listen(port, () => {
   console.log(`Organizations routes: http://localhost:${port}/organizations/*`);
   console.log(`Projects routes: http://localhost:${port}/projects/*`);
   console.log(`Direct Messages routes: http://localhost:${port}/conversations/*`);
+  console.log(`Admin routes: http://localhost:${port}/admin/*`);
 });
