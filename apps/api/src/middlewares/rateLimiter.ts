@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import rateLimit from "express-rate-limit";
+import { ipKeyGenerator } from "express-rate-limit";
 
 /**
  * Rate limiter global padrão
@@ -16,6 +17,7 @@ export const globalRateLimiter = rateLimit({
   },
   // Skip para health check
   skip: (req) => req.path === "/health",
+  keyGenerator: ipKeyGenerator,
 });
 
 /**
@@ -31,6 +33,7 @@ export const authRateLimiter = rateLimit({
     error: "TOO_MANY_REQUESTS",
     message: "Muitas tentativas de login. Tente novamente em 1 minuto.",
   },
+  keyGenerator: ipKeyGenerator,
 });
 
 /**
@@ -46,7 +49,7 @@ export const adminRateLimiter = rateLimit({
     error: "TOO_MANY_REQUESTS",
     message: "Muitas requisições admin. Tente novamente mais tarde.",
   },
-  keyGenerator: (req) => req.user?.sub ?? req.ip ?? "unknown",
+  keyGenerator: (req) => req.user?.sub ?? ipKeyGenerator(req),
 });
 
 /**
@@ -62,6 +65,7 @@ export const uploadRateLimiter = rateLimit({
     error: "TOO_MANY_REQUESTS",
     message: "Muitos uploads. Tente novamente mais tarde.",
   },
+  keyGenerator: ipKeyGenerator,
 });
 
 /**
@@ -82,6 +86,6 @@ export function createRateLimiter(options: {
       error: "TOO_MANY_REQUESTS",
       message: "Muitas requisições. Tente novamente mais tarde.",
     },
-    keyGenerator: options.keyGenerator ?? ((req) => req.ip ?? "unknown"),
+    keyGenerator: options.keyGenerator ?? ipKeyGenerator,
   });
 }

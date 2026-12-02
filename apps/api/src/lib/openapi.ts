@@ -1,11 +1,13 @@
-import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
-import { OpenApiGeneratorV31 } from "@asteasolutions/zod-to-openapi/dist/v3.1/openapi-generator";
+import { OpenAPIRegistry, OpenApiGeneratorV31, extendZodWithOpenApi } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod/v4";
 
 /**
  * Registro OpenAPI para documentação automática
  * Usa @asteasolutions/zod-to-openapi (compatível com Zod v4)
  */
+
+// Extende Zod com OpenAPI metadata
+extendZodWithOpenApi(z);
 
 // Cria registry
 export const registry = new OpenAPIRegistry();

@@ -21,7 +21,7 @@ import { AppError, isAppError } from "./lib/errors";
 import { requireAuth } from "./middlewares/auth";
 import { globalRateLimiter, authRateLimiter, adminRateLimiter } from "./middlewares/rateLimiter";
 
-const app = express();
+export const app = express();
 
 /**
  * Origens permitidas, configuradas por ambiente.
@@ -187,22 +187,26 @@ app.use((_req, res) => {
 });
 
 const port = Number(process.env.PORT ?? 3333);
-app.listen(port, () => {
-  console.log(`API rodando em http://localhost:${port}`);
-  console.log(`Health check: http://localhost:${port}/health`);
-  console.log(`Auth routes: http://localhost:${port}/auth/*`);
-  console.log(`Profile routes: http://localhost:${port}/profile/*`);
-  console.log(`Classes routes: http://localhost:${port}/classes/*`);
-  console.log(`Subjects routes: http://localhost:${port}/subjects/*`);
-  console.log(`Contents routes: http://localhost:${port}/contents/*`);
-  console.log(`Activities routes: http://localhost:${port}/activities/*`);
-  console.log(`Submissions routes: http://localhost:${port}/submissions/*`);
-  console.log(`Attendance routes: http://localhost:${port}/attendance/*`);
-  console.log(`Organizations routes: http://localhost:${port}/organizations/*`);
-  console.log(`Projects routes: http://localhost:${port}/projects/*`);
-  console.log(`Direct Messages routes: http://localhost:${port}/conversations/*`);
-  console.log(`Admin routes: http://localhost:${port}/admin/*`);
-  console.log(`Documentation (Swagger UI): http://localhost:${port}/docs`);
-  console.log(`OpenAPI JSON: http://localhost:${port}/docs/json`);
-  console.log(`OpenAPI YAML: http://localhost:${port}/docs.yaml`);
-});
+
+// Só inicia o servidor se não estiver em ambiente de teste
+if (process.env.NODE_ENV !== "test" && import.meta.url === `file://${process.argv[1]}`) {
+  app.listen(port, () => {
+    console.log(`API rodando em http://localhost:${port}`);
+    console.log(`Health check: http://localhost:${port}/health`);
+    console.log(`Auth routes: http://localhost:${port}/auth/*`);
+    console.log(`Profile routes: http://localhost:${port}/profile/*`);
+    console.log(`Classes routes: http://localhost:${port}/classes/*`);
+    console.log(`Subjects routes: http://localhost:${port}/subjects/*`);
+    console.log(`Contents routes: http://localhost:${port}/contents/*`);
+    console.log(`Activities routes: http://localhost:${port}/activities/*`);
+    console.log(`Submissions routes: http://localhost:${port}/submissions/*`);
+    console.log(`Attendance routes: http://localhost:${port}/attendance/*`);
+    console.log(`Organizations routes: http://localhost:${port}/organizations/*`);
+    console.log(`Projects routes: http://localhost:${port}/projects/*`);
+    console.log(`Direct Messages routes: http://localhost:${port}/conversations/*`);
+    console.log(`Admin routes: http://localhost:${port}/admin/*`);
+    console.log(`Documentation (Swagger UI): http://localhost:${port}/docs`);
+    console.log(`OpenAPI JSON: http://localhost:${port}/docs/json`);
+    console.log(`OpenAPI YAML: http://localhost:${port}/docs.yaml`);
+  });
+}
