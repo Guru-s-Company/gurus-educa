@@ -15,6 +15,7 @@ import organizationRoutes from "./routes/organizations";
 import projectRoutes from "./routes/projects";
 import directRoutes from "./routes/directs";
 import adminRoutes from "./routes/admin";
+import docsRoutes from "./routes/docs";
 import { AuthError } from "./services/auth.service";
 import { AppError, isAppError } from "./lib/errors";
 import { requireAuth } from "./middlewares/auth";
@@ -116,6 +117,11 @@ app.use("/conversations", directRoutes);
 // ============================================================
 app.use("/admin", adminRateLimiter, adminRoutes);
 
+// ============================================================
+// DOCUMENTAÇÃO (Swagger UI)
+// ============================================================
+app.use("/docs", docsRoutes);
+
 // Exemplo de rota protegida (para teste)
 app.get("/auth/protected", requireAuth, (req: Request, res: Response) => {
   res.json({ message: "Rota protegida funcionando!", user: req.user });
@@ -196,4 +202,7 @@ app.listen(port, () => {
   console.log(`Projects routes: http://localhost:${port}/projects/*`);
   console.log(`Direct Messages routes: http://localhost:${port}/conversations/*`);
   console.log(`Admin routes: http://localhost:${port}/admin/*`);
+  console.log(`Documentation (Swagger UI): http://localhost:${port}/docs`);
+  console.log(`OpenAPI JSON: http://localhost:${port}/docs/json`);
+  console.log(`OpenAPI YAML: http://localhost:${port}/docs.yaml`);
 });
