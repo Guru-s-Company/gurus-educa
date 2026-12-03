@@ -168,18 +168,30 @@ export class OrganizationService {
           owner: { select: { id: true, name: true, email: true } },
           _count: { select: { members: true, channels: true } },
         },
-        orderBy: { [sortBy && ["name", "createdAt", "updatedAt"].includes(sortBy) ? sortBy : "createdAt"]: sortOrder },
+        orderBy: sortBy === "members"
+          ? { members: { _count: sortOrder } }
+          : { [sortBy && ["name", "createdAt", "updatedAt"].includes(sortBy) ? sortBy : "createdAt"]: sortOrder },
         skip: (page - 1) * limit,
         take: limit,
       }),
       prisma.organization.count({ where }),
     ]);
+    const memberships = await prisma.organizationMember.findMany({
+      where: {
+        organizationId: { in: organizations.map((organization) => organization.id) },
+        userId,
+        status: "ACTIVE",
+      },
+      select: { organizationId: true },
+    });
+    const memberOrganizationIds = new Set(memberships.map((membership) => membership.organizationId));
 
     return buildPaginatedResponse(
       organizations.map((org) => ({
         ...org,
         memberCount: org._count.members,
         channelCount: org._count.channels,
+        isMember: memberOrganizationIds.has(org.id),
       })),
       total,
       page,
