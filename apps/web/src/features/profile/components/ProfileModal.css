@@ -42,7 +42,7 @@
       margin-top: 0.2rem;
       font-size: clamp(1.4rem, 3vw, 1.8rem);
       line-height: 1.15;
-      font-weight: 800;
+      font-weight: 700;
     }
 
     p {
@@ -55,7 +55,7 @@
   .profile-modal__eyebrow {
     color: var(--color-roxo-forte);
     font-size: 0.68rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.14em;
   }
 
@@ -130,7 +130,7 @@
     border-radius: 1rem;
     box-shadow: 4px 4px 0 var(--color-border);
     font-size: 1.25rem;
-    font-weight: 900;
+    font-weight: 700;
 
     img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
   }
@@ -166,20 +166,21 @@
     background: linear-gradient(135deg, var(--color-roxo-forte), #8172db);
     border: 2px solid var(--color-border);
     font-size: 0.82rem;
-    font-weight: 900;
+    font-weight: 700;
 
     img { width: 100%; height: 100%; object-fit: cover; }
   }
+  .dark .profile-modal__image-preview { color: var(--main-foreground); }
   .profile-modal__image-preview--avatar { width: 4rem; height: 4rem; border-radius: 50%; }
   .profile-modal__image-preview--banner { width: 100%; aspect-ratio: 16 / 5; border-radius: 0.65rem; }
   .profile-modal__image-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.35rem; }
   .profile-modal__image-actions button {
-    display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.55rem;
-    color: var(--color-foreground); background: var(--color-secondary-background); border: 1px solid var(--color-border); border-radius: 0.45rem; font: inherit; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.45rem; padding: 0.5rem 0.75rem;
+    color: var(--color-foreground); background: var(--color-secondary-background); border: 1px solid var(--color-border); border-radius: 0.55rem; font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer;
     &:disabled { opacity: 0.5; cursor: not-allowed; }
   }
   .profile-modal__file-input { display: none; }
-  .profile-modal__upload-status { display: flex; align-items: center; gap: 0.4rem; margin: 0.75rem 0 0; color: var(--color-roxo-forte); font-size: 0.82rem; font-weight: 800; }
+  .profile-modal__upload-status { display: flex; align-items: center; gap: 0.4rem; margin: 0.75rem 0 0; color: var(--color-roxo-forte); font-size: 0.82rem; font-weight: 700; }
 
   .profile-modal__identity-copy {
     flex: 1;
@@ -189,7 +190,7 @@
       overflow: hidden;
       margin: 0;
       font-size: 1.18rem;
-      font-weight: 900;
+      font-weight: 700;
       text-overflow: ellipsis;
     }
   }
@@ -219,7 +220,7 @@
     border: 1.5px solid var(--color-border);
     border-radius: 999px;
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .profile-modal__account-status {
@@ -233,7 +234,7 @@
     border: 1.5px solid var(--color-border);
     border-radius: 999px;
     font-size: 0.7rem;
-    font-weight: 800;
+    font-weight: 700;
     white-space: nowrap;
 
     span {
@@ -265,7 +266,7 @@
 
     h3 {
       font-size: 1.1rem;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     p {
@@ -289,7 +290,7 @@
     box-shadow: 3px 3px 0 var(--color-border);
     font: inherit;
     font-size: 0.8rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--easing-spring),
@@ -467,7 +468,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.88rem;
-    font-weight: 900;
+    font-weight: 700;
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--easing-spring),
@@ -629,8 +630,8 @@
       background: var(--color-background);
     }
 
-    .profile-modal__primary-button,
-    .profile-modal__secondary-button {
+    .profile-modal__footer .profile-modal__primary-button,
+    .profile-modal__footer .profile-modal__secondary-button {
       flex: 1;
       padding-inline: 0.8rem;
     }

@@ -87,8 +87,28 @@ export default function ProfileModal({ onClose }) {
   const [notice, setNotice] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [pendingImage, setPendingImage] = useState(null);
+  const [pendingPreviewUrl, setPendingPreviewUrl] = useState(null);
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
+  const pendingPreviewUrlRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (pendingPreviewUrlRef.current) {
+        URL.revokeObjectURL(pendingPreviewUrlRef.current);
+      }
+    };
+  }, []);
+
+  function clearPendingImage() {
+    if (pendingPreviewUrlRef.current) {
+      URL.revokeObjectURL(pendingPreviewUrlRef.current);
+      pendingPreviewUrlRef.current = null;
+    }
+    setPendingPreviewUrl(null);
+    setPendingImage(null);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -141,12 +161,12 @@ export default function ProfileModal({ onClose }) {
 
   useEffect(() => {
     function handleEscape(event) {
-      if (event.key === "Escape" && !isSaving) onClose();
+      if (event.key === "Escape" && !isSaving && !isUploading) onClose();
     }
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [isSaving, onClose]);
+  }, [isSaving, isUploading, onClose]);
 
   function handleCancelEdit() {
     setDraft(getProfileDraft(profile));
@@ -158,8 +178,15 @@ export default function ProfileModal({ onClose }) {
   function handleDialogKeyDown(event) {
     if (event.key !== "Tab") return;
 
-    const focusable = dialogRef.current?.querySelectorAll(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+    const focusable = Array.from(
+      dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      ) ?? [],
+    ).filter(
+      (element) =>
+        !element.hidden &&
+        window.getComputedStyle(element).display !== "none" &&
+        window.getComputedStyle(element).visibility !== "hidden",
     );
 
     if (!focusable?.length) return;
@@ -224,7 +251,7 @@ export default function ProfileModal({ onClose }) {
     }
   }
 
-  async function handleImageChange(event, kind) {
+  function handleImageChange(event, kind) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || isUploading) return;
@@ -237,7 +264,23 @@ export default function ProfileModal({ onClose }) {
       return;
     }
 
-    setIsUploading(true); setError(""); setNotice("");
+    if (pendingPreviewUrlRef.current) {
+      URL.revokeObjectURL(pendingPreviewUrlRef.current);
+    }
+    pendingPreviewUrlRef.current = URL.createObjectURL(file);
+    setPendingPreviewUrl(pendingPreviewUrlRef.current);
+    setPendingImage({ kind, file });
+    setError("");
+    setNotice("");
+  }
+
+  async function savePendingImage() {
+    if (!pendingImage || isUploading) return;
+
+    const { kind, file } = pendingImage;
+    setIsUploading(true);
+    setError("");
+    setNotice("");
     try {
       const presigned = kind === "avatar"
         ? await profileService.createAvatarUploadUrl(file, accessToken)
@@ -249,6 +292,7 @@ export default function ProfileModal({ onClose }) {
         : await profileService.confirmBannerUpload(presigned.key, accessToken);
       setProfile(result.profile);
       updateUser?.({ name: result.profile.name, email: result.profile.email, avatar: result.profile.avatar, banner: result.profile.banner });
+      clearPendingImage();
       setNotice(kind === "avatar" ? "Sua foto foi atualizada." : "Seu banner foi atualizado.");
     } catch (requestError) {
       setError(requestError.message || "Não foi possível atualizar a imagem.");
@@ -278,7 +322,7 @@ export default function ProfileModal({ onClose }) {
     <div
       className="profile-modal__backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSaving) {
+        if (event.target === event.currentTarget && !isSaving && !isUploading) {
           onClose();
         }
       }}
@@ -289,7 +333,7 @@ export default function ProfileModal({ onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="profile-modal-title"
-        aria-busy={isLoading || isSaving}
+        aria-busy={isLoading || isSaving || isUploading}
         tabIndex={-1}
         onKeyDown={handleDialogKeyDown}
       >
@@ -305,7 +349,7 @@ export default function ProfileModal({ onClose }) {
             type="button"
             aria-label="Fechar perfil"
             onClick={onClose}
-            disabled={isSaving}
+            disabled={isSaving || isUploading}
           >
             <X size={21} />
           </button>
@@ -364,29 +408,55 @@ export default function ProfileModal({ onClose }) {
               <div className="profile-modal__image-settings">
                 <div className="profile-modal__image-setting">
                   <div className="profile-modal__image-preview profile-modal__image-preview--avatar">
-                    {profile.avatar ? <img src={profile.avatar} alt="Foto de perfil atual" /> : getInitials(profile.name)}
+                    {pendingImage?.kind === "avatar" && pendingPreviewUrl
+                      ? <img src={pendingPreviewUrl} alt="Prévia da nova foto de perfil" />
+                      : profile.avatar
+                        ? <img src={profile.avatar} alt="Foto de perfil atual" />
+                        : getInitials(profile.name)}
                   </div>
                   <div><strong>Foto de perfil</strong><span>JPEG, PNG, GIF ou WebP · até 5 MB</span>
                     <div className="profile-modal__image-actions">
-                      <button type="button" onClick={() => avatarInputRef.current?.click()} disabled={isUploading}><Upload size={15} />Alterar foto</button>
-                      {profile.avatar && <button type="button" onClick={() => handleImageRemoval("avatar")} disabled={isUploading}><Trash2 size={15} />Remover</button>}
+                      {pendingImage?.kind === "avatar" ? (
+                        <>
+                          <button type="button" onClick={savePendingImage} disabled={isUploading}><Upload size={17} />Salvar foto</button>
+                          <button type="button" onClick={clearPendingImage} disabled={isUploading}>Cancelar</button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" onClick={() => avatarInputRef.current?.click()} disabled={isUploading}><Upload size={17} />Alterar foto</button>
+                          {profile.avatar && <button type="button" onClick={() => handleImageRemoval("avatar")} disabled={isUploading}><Trash2 size={17} />Remover</button>}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
                 <div className="profile-modal__image-setting profile-modal__image-setting--banner">
                   <div className="profile-modal__image-preview profile-modal__image-preview--banner">
-                    {profile.banner ? <img src={profile.banner} alt="Banner atual" /> : <span>Seu banner</span>}
+                    {pendingImage?.kind === "banner" && pendingPreviewUrl
+                      ? <img src={pendingPreviewUrl} alt="Prévia do novo banner" />
+                      : profile.banner
+                        ? <img src={profile.banner} alt="Banner atual" />
+                        : <span>Seu banner</span>}
                   </div>
                   <div><strong>Banner pessoal</strong><span>JPEG, PNG ou WebP · até 8 MB · recomendado 1600 × 500</span>
                     <div className="profile-modal__image-actions">
-                      <button type="button" onClick={() => bannerInputRef.current?.click()} disabled={isUploading}><Upload size={15} />Alterar banner</button>
-                      {profile.banner && <button type="button" onClick={() => handleImageRemoval("banner")} disabled={isUploading}><Trash2 size={15} />Remover</button>}
+                      {pendingImage?.kind === "banner" ? (
+                        <>
+                          <button type="button" onClick={savePendingImage} disabled={isUploading}><Upload size={17} />Salvar banner</button>
+                          <button type="button" onClick={clearPendingImage} disabled={isUploading}>Cancelar</button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" onClick={() => bannerInputRef.current?.click()} disabled={isUploading}><Upload size={17} />Alterar banner</button>
+                          {profile.banner && <button type="button" onClick={() => handleImageRemoval("banner")} disabled={isUploading}><Trash2 size={17} />Remover</button>}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
-              <input ref={avatarInputRef} className="profile-modal__file-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(event) => handleImageChange(event, "avatar")} />
-              <input ref={bannerInputRef} className="profile-modal__file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => handleImageChange(event, "banner")} />
+              <input ref={avatarInputRef} hidden className="profile-modal__file-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(event) => handleImageChange(event, "avatar")} />
+              <input ref={bannerInputRef} hidden className="profile-modal__file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => handleImageChange(event, "banner")} />
               {isUploading && <p className="profile-modal__upload-status"><LoaderCircle className="profile-modal__spinner" size={16} /> Enviando imagem...</p>}
             </section>
 

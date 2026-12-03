@@ -88,7 +88,7 @@ export async function deleteObject(key: string): Promise<void> {
 }
 
 /** Confirma que o upload direto foi concluído antes de vinculá-lo ao perfil. */
-export async function getObjectMetadata(key: string): Promise<{ contentType?: string; contentLength?: number }> {
+export async function getObjectMetadata(key: string): Promise<{ contentType?: string | undefined; contentLength?: number | undefined }> {
   const object = await s3Client.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
   return { contentType: object.ContentType, contentLength: object.ContentLength };
 }
