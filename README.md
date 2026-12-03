@@ -27,6 +27,19 @@ O seed completo (`npm run db:seed -w apps/api`) cria escola, cursos e usuários
 de exemplo e **falha no PGlite** (`P2011` em `user.upsert`); use `db:roles` no
  lugar dele quando estiver na Opção B.
 
+## Chamadas privadas
+
+As chamadas de áudio e vídeo usam WebRTC via LiveKit, com Socket.IO para
+sinalização. Para ativá-las, configure `LIVEKIT_URL`, `LIVEKIT_API_KEY` e
+`LIVEKIT_API_SECRET` em `apps/api/.env`; a URL precisa ser acessível pelo
+navegador e as chaves devem permanecer somente na API. Configure também
+`CORS_ORIGINS` com a origem do frontend e reinicie os servidores. Para acesso
+pela internet, o LiveKit deve estar publicado com HTTPS/WSS e TURN configurado.
+
+Os convites recebidos são exibidos enquanto a página Conversas estiver aberta.
+Sem a configuração LiveKit, o restante do chat continua funcionando, mas a API
+responde que chamadas não estão configuradas.
+
 ## Cadastro
 
 O fluxo de cadastro depende da API no ar em `http://localhost:3333` (ou na URL
