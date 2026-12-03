@@ -19,7 +19,7 @@
 
   .next-achievement__eyebrow {
     font-size: 0.62rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
@@ -65,7 +65,7 @@
     font: inherit;
     text-wrap: nowrap;
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--easing-spring),

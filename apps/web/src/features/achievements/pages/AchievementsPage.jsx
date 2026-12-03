@@ -88,12 +88,16 @@ export default function AchievementsPage() {
             vitrineAchievements={vitrineAchievements}
           />
 
+          <AchievementFilters
+            filters={filters}
+            onFiltersChange={updateFilters}
+            onResetFilters={resetFilters}
+          />
+
           <NextAchievement
             achievement={nextAchievement}
             onOpenDetails={handleOpenDetails}
           />
-
-          
 
           {filteredAchievements.length === 0 ? (
             <AchievementState

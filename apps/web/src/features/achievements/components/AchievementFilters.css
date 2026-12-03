@@ -19,7 +19,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.82rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--easing-spring),
@@ -73,7 +73,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition:
       background-color var(--duration-fast) var(--easing-standard),
@@ -106,7 +106,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition:
       background-color var(--duration-fast) var(--easing-standard),

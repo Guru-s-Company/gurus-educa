@@ -110,7 +110,7 @@
     border: 2px solid var(--color-border);
     border-radius: 999px;
     font-size: 0.62rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -160,7 +160,7 @@
     border: 1.5px solid var(--color-border);
     border-radius: 999px;
     font-size: 0.68rem;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .achievement-card__footer {
@@ -173,7 +173,7 @@
 
   .achievement-card__status {
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .achievement-card__xp {
@@ -204,7 +204,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.74rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--easing-spring),

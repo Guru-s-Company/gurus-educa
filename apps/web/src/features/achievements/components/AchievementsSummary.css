@@ -26,7 +26,7 @@
 
   .achievements-summary__level-label {
     font-size: 0.62rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
@@ -56,7 +56,7 @@
     font-weight: 700;
 
     strong {
-      font-weight: 900;
+      font-weight: 700;
     }
   }
 }
