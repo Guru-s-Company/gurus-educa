@@ -4,6 +4,12 @@
   gap: var(--spacing-sm);
 }
 
+.message-composer__error {
+  margin: 0;
+  color: var(--color-perigo);
+  font-weight: 700;
+}
+
 .message-composer__field {
   flex: 1 1 auto;
   min-width: 0;

@@ -165,7 +165,7 @@
     margin: 0;
     color: var(--texto-auxiliar);
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -192,7 +192,16 @@
   color: var(--foreground);
   font: inherit;
   font-weight: 700;
-  cursor: pointer;
+}
+
+.community-server__message-error {
+  padding: var(--spacing-md);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-base);
+  color: var(--color-perigo);
+
+  p { margin-top: 0; }
+  button { font: inherit; }
 }
 
 .community-server__active-members {
@@ -246,7 +255,7 @@
   margin-inline-start: 0.6rem;
   color: var(--texto-secundario);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 

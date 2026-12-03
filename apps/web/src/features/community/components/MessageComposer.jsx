@@ -6,6 +6,8 @@ import "./MessageComposer.css";
 export default function MessageComposer({ onSend }) {
   const [message, setMessage] = useState("");
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [isSending, setIsSending] = useState(false);
+  const [sendError, setSendError] = useState(null);
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
   const objectUrls = useRef(new Set());
   const selectedFileUrls = useRef(new Set());
@@ -36,18 +38,30 @@ export default function MessageComposer({ onSend }) {
     };
   }, [isMediaModalOpen]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const content = message.trim();
 
-    if (!content && selectedFiles.length === 0) {
+    if (isSending || (!content && selectedFiles.length === 0)) {
       return;
     }
 
-    onSend(content, selectedFiles);
-    setMessage("");
-    setSelectedFiles([]);
-    selectedFileUrls.current.clear();
+    setIsSending(true);
+    setSendError(null);
+    try {
+      await onSend(content, selectedFiles);
+      setMessage("");
+      setSelectedFiles([]);
+      selectedFileUrls.current.forEach((url) => {
+        URL.revokeObjectURL(url);
+        objectUrls.current.delete(url);
+      });
+      selectedFileUrls.current.clear();
+    } catch (requestError) {
+      setSendError(requestError.message || "Não foi possível enviar a mensagem.");
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleFileChange = (event) => {
@@ -87,14 +101,20 @@ export default function MessageComposer({ onSend }) {
           type="button"
           className="message-composer__media-button outline"
           onClick={() => setIsMediaModalOpen(true)}
+          disabled={isSending}
           aria-label="Adicionar mídia"
         >
           +
         </ActionButton>
-        <ActionButton type="submit" className="message-composer__send-button fill">
-          Enviar
+        <ActionButton
+          type="submit"
+          className="message-composer__send-button fill"
+          disabled={isSending}
+        >
+          {isSending ? "Enviando..." : "Enviar"}
         </ActionButton>
       </form>
+      {sendError && <p className="message-composer__error" role="alert">{sendError}</p>}
 
       {isMediaModalOpen && (
         <div

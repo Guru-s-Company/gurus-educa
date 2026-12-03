@@ -1,36 +1,19 @@
-import { communityMembers } from "../mocks/communityMocks";
-
-const AVATAR_CLASS_BY_COLOR = {
-  orange: "community-server__avatar--orange",
-  green: "community-server__avatar--green",
-  pink: "community-server__avatar--pink",
-  blue: "community-server__avatar--blue",
-  purple: "community-server__avatar--purple",
-};
-
-function OnlineMembers() {
-  const onlineCount = communityMembers.filter((member) => member.online).length;
-
+function CommunityMembers({ count = 0 }) {
   return (
     <div className="community-server__active-members">
-      {communityMembers.map((member) => (
-        <span
-          key={member.id}
-          className={`community-server__avatar ${AVATAR_CLASS_BY_COLOR[member.color] ?? ""}`}
-          aria-hidden="true"
-        >
-          {member.name.charAt(0)}
-        </span>
-      ))}
       <span className="community-server__online">
-        <span className="community-server__online-dot" aria-hidden="true" />
-        {onlineCount} {onlineCount === 1 ? "pessoa online" : "pessoas online"}
+        {count} {count === 1 ? "membro" : "membros"}
       </span>
     </div>
   );
 }
 
-export default function CommunityHeader({ title, isChat = false }) {
+export default function CommunityHeader({
+  title,
+  isChat = false,
+  channelName,
+  memberCount = 0,
+}) {
   return (
     <header
       className={
@@ -40,9 +23,9 @@ export default function CommunityHeader({ title, isChat = false }) {
       }
     >
       {isChat ? (
-        <button className="community-server__channel" type="button">
-          <span># duvidas-js</span>
-        </button>
+        <div className="community-server__channel">
+          <span># {channelName || "conversas"}</span>
+        </div>
       ) : (
         <div>
           <p>Servidor da comunidade</p>
@@ -50,7 +33,7 @@ export default function CommunityHeader({ title, isChat = false }) {
         </div>
       )}
 
-      <OnlineMembers />
+      <CommunityMembers count={memberCount} />
     </header>
   );
 }
