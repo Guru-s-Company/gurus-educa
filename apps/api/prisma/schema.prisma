@@ -13,6 +13,8 @@ enum RoleCode {
   STUDENT
   TEACHER
   ADMIN
+  // Conta Mestra da Guru's Company: acesso administrativo global.
+  SUPER_ADMIN
 }
 
 enum EnrollmentStatus {
@@ -145,9 +147,13 @@ model User {
   phone     String
   passwordHash  String
   isActive  Boolean  @default(true)
+  // Identificação persistida da Conta Mestra da Guru's Company.
+  // Permite proteger a conta contra desativação/exclusão pelo próprio dashboard.
+  isMasterAdmin Boolean @default(false)
   education EducationLevel?
   // Fase 5: Profile Avançado
   avatar          String?
+  banner          String?
   timezone        String?   @default("America/Sao_Paulo")
   language        String?   @default("pt-BR")
   notificationPreferences Json?
@@ -195,6 +201,13 @@ model User {
 
   // Autenticação.
   refreshTokens RefreshToken[]
+
+  // Auditoria administrativa
+  adminAuditLogs AdminAuditLog[]
+
+  // Chamadas comunitárias
+  hostedCommunityCalls CommunityCall[] @relation("CommunityCallHost")
+  communityCallParticipations CommunityCallParticipant[]
 }
 
 model ClassGroup {
@@ -551,6 +564,7 @@ model Organization {
   tasks        OrganizationTask[]
   events       OrganizationEvent[]
   projects     Project[]
+  calls        CommunityCall[]
 
   @@index([ownerId])
   @@index([contextEnrollmentId])
@@ -695,6 +709,7 @@ model OrganizationChannel {
   createdBy OrganizationMember @relation(fields: [createdByMemberId], references: [id], onDelete: Restrict)
   rolePermissions OrganizationChannelRolePermission[]
   messages ChannelMessage[]
+  calls CommunityCall[]
 
   @@unique([organizationId, name])
   @@index([organizationId, archivedAt])
@@ -1156,5 +1171,66 @@ model RefreshToken {
   @@index([expiresAt])
 
   // Índices das chaves estrangeiras
+  @@index([userId])
+}
+
+// ============================================================
+// ADMINISTRAÇÃO DA GURU'S COMPANY
+// ============================================================
+
+// Trilha de auditoria das operações administrativas.
+// Registros são de leitura: nenhum endpoint de escrita é exposto.
+model AdminAuditLog {
+  id          Int      @id @default(autoincrement())
+  adminUserId Int
+  action      String
+  entityType  String
+  entityId    Int?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  adminUser User @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+
+  @@index([adminUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// Chamada de áudio/vídeo realizada dentro de uma Comunidade.
+// Domínio separado de ClassSession (encontros acadêmicos) e de DMs.
+model CommunityCall {
+  id             Int       @id @default(autoincrement())
+  organizationId Int
+  channelId      Int?
+  title          String
+  callType       String    @default("AUDIO")
+  status         String    @default("ENDED")
+  startedAt      DateTime
+  endedAt        DateTime?
+  durationSeconds Int?
+  recordingUrl   String?
+  hostUserId     Int
+  createdAt      DateTime  @default(now())
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  channel      OrganizationChannel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  hostUser     User                @relation("CommunityCallHost", fields: [hostUserId], references: [id], onDelete: Restrict)
+  participants CommunityCallParticipant[]
+
+  @@index([organizationId, startedAt])
+  @@index([hostUserId, startedAt])
+}
+
+model CommunityCallParticipant {
+  id       Int       @id @default(autoincrement())
+  callId   Int
+  userId   Int
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+
+  call CommunityCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+  user User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([callId, userId])
   @@index([userId])
 }
