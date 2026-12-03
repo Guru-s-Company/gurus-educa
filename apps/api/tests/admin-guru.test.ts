@@ -187,7 +187,7 @@ describe("Admin — Guru's Company", () => {
 
   describe("Histórico de chamadas comunitárias", () => {
     it("lista apenas chamadas comunitárias", async () => {
-      await prisma.communityCall.create({
+      const call = await prisma.communityCall.create({
         data: {
           organizationId: testOrg.id,
           channelId: testChannel.id,
@@ -198,10 +198,11 @@ describe("Admin — Guru's Company", () => {
           endedAt: new Date(),
           durationSeconds: 60,
           hostUserId: adminUser.id,
-          participants: {
-            create: [{ userId: regularUser.id }],
-          },
         },
+      });
+
+      await prisma.communityCallParticipant.create({
+        data: { callId: call.id, userId: regularUser.id },
       });
 
       const res = await authenticatedRequest(app, adminUser.accessToken)
