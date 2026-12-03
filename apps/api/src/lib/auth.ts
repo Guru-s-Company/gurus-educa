@@ -20,11 +20,11 @@ const ARGON2_OPTIONS = {
  * Para desenvolvimento, geramos chaves simétricas a partir de secrets
  */
 function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.JWT_ACCESS_SECRET;
 
   if (!secret) {
     if (process.env.NODE_ENV === "production") {
-      throw new Error("JWT_SECRET é obrigatório em produção");
+      throw new Error("JWT_ACCESS_SECRET é obrigatório em produção");
     }
     return new TextEncoder().encode("dev-secret-change-in-production-min-32-chars");
   }
