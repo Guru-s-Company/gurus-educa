@@ -18,6 +18,7 @@
   --gap: clamp(0.75rem, 0.5rem + 1vw, 1.5rem);
   --pad: clamp(0.875rem, 0.65rem + 1vw, 1.5rem);
   --shadow-offset: 4px;
+  --content-max-width: 90rem;
 
   /* --- Variáveis do neobrutalism.dev --- */
   --background: #F5F2FB;            /* Fundo */
@@ -43,6 +44,7 @@
   --duration-slow: 300ms;
   --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --cursor-wait: wait;
 
   /* --- Sombras centralizadas --- */
   --shadow-base: var(--shadow-offset) var(--shadow-offset) 0 var(--border);
@@ -97,7 +99,7 @@
   --foreground: #F3EFFB;            /* Texto */
   --main: #9B83D3;                  /* Roxo */
   --main-foreground: #0E0A18;       /* escuro, para ter contraste sobre o Roxo */
-  --border: #0E0A18;                /* Borda */
+  --border: #8F84AD;                /* Borda visível sobre superfícies escuras */
   --ring: #C8BAF0;                  /* Roxo claro (foco) */
   --overlay: oklch(0% 0 0 / 0.8);
   --shadow: 4px 4px 0px 0px var(--border);
@@ -131,9 +133,9 @@
   --apoio: #3B3358;
   --borda-forte: #8F84AD;
   --texto-secundario: #B9AED3;
-  --texto-auxiliar: #8F84AD;
+  --texto-auxiliar: #B9AED3;
   --roxo: #9B83D3;
-  --roxo-forte: #6C4BB9;
+  --roxo-forte: #C8BAF0;
   --roxo-suave: #C8BAF0;
   --verde: #6BD79B;
   --verde-forte: #39BC73;
@@ -198,20 +200,8 @@
   --spacing-reverseBoxShadowY: -4px;
   --border-base: 3px;
   --radius-base: 20px;
-  --font-weight-base: 900;          /* Sulphur Point só tem 300, 400 e 700 */
+  --font-weight-base: 700;
   --font-weight-heading: 700;
-
-  /* Durações e easings */
-  --duration-fast: var(--duration-fast);
-  --duration-standard: var(--duration-standard);
-  --duration-slow: var(--duration-slow);
-  --easing-standard: var(--easing-standard);
-  --easing-spring: var(--easing-spring);
-
-  /* Sombras centralizadas do neobrutalismo */
-  --shadow-base: var(--shadow-base);
-  --shadow-hover: var(--shadow-hover);
-  --shadow-active: var(--shadow-active);
 
   --font-sans: "Sulphur Point", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 
@@ -313,6 +303,17 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 
 /* =========================================================
    App Layout
@@ -334,6 +335,12 @@
   min-height: 0;
   padding: var(--pad);
   overflow: auto;
+}
+
+.app-content > * {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
 }
 
 @media (max-width: 767px) {
