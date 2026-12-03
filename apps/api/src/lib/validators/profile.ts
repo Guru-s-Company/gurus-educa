@@ -52,6 +52,12 @@ export const avatarPresignSchema = z.object({
   sizeBytes: z.coerce.number().int().positive().max(5 * 1024 * 1024), // 5MB max para avatar
 }).strict();
 
+export const bannerPresignSchema = z.object({
+  originalName: z.string().trim().min(1).max(255),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  sizeBytes: z.coerce.number().int().positive().max(8 * 1024 * 1024),
+}).strict();
+
 // Notifications preferences
 export const notificationPreferencesSchema = z.object({
   // Email notifications
@@ -96,6 +102,7 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type UserIdParam = z.infer<typeof userIdParamSchema>;
 export type AvatarPresignInput = z.infer<typeof avatarPresignSchema>;
+export type BannerPresignInput = z.infer<typeof bannerPresignSchema>;
 export type NotificationPreferencesInput = z.infer<typeof notificationPreferencesSchema>;
 export type PrivacySettingsInput = z.infer<typeof privacySettingsSchema>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

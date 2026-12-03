@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { adminService, type AdminUserListItem, type AdminUserDetail } from "../services/admin.service";
-import { NotFoundError, ValidationError } from "../lib/errors";
+import { NotFoundError, ValidationError, ForbiddenError } from "../lib/errors";
 import type {
   ListAdminUsersQuery,
   UpdateAdminUserInput,
@@ -10,6 +10,8 @@ import type {
   ListAdminProjectsQuery,
   UpdateAdminProjectInput,
   AdminStatsQuery,
+  ListAdminCommunityMessagesQuery,
+  ListAdminCommunityCallsQuery,
 } from "../lib/validators/admin";
 
 export class AdminController {
@@ -111,6 +113,10 @@ export class AdminController {
         res.status(400).json({ error: "VALIDATION_ERROR", message: err.message });
         return;
       }
+      if (err instanceof ForbiddenError) {
+        res.status(403).json({ error: "FORBIDDEN", message: err.message });
+        return;
+      }
       next(err);
     }
   }
@@ -140,6 +146,89 @@ export class AdminController {
       }
       if (err instanceof ValidationError) {
         res.status(400).json({ error: "VALIDATION_ERROR", message: err.message });
+        return;
+      }
+      if (err instanceof ForbiddenError) {
+        res.status(403).json({ error: "FORBIDDEN", message: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+
+  /**
+   * DELETE /admin/users/:id
+   * Exclusão controlada da conta (anonimização + revogação de sessões).
+   */
+  async deleteUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const adminUserId = Number(req.user.sub);
+      const userId = (req.validatedParams as { id: number }).id;
+      const result = await adminService.deleteUser(adminUserId, userId);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        res.status(404).json({ error: "NOT_FOUND", message: err.message });
+        return;
+      }
+      if (err instanceof ValidationError) {
+        res.status(400).json({ error: "VALIDATION_ERROR", message: err.message });
+        return;
+      }
+      if (err instanceof ForbiddenError) {
+        res.status(403).json({ error: "FORBIDDEN", message: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+
+  /**
+   * GET /admin/users/:id/community-messages
+   * Histórico de mensagens públicas do usuário nas Comunidades.
+   */
+  async listCommunityMessages(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const adminUserId = Number(req.user.sub);
+      const userId = (req.validatedParams as { id: number }).id;
+      const query = req.validatedQuery as ListAdminCommunityMessagesQuery;
+      const result = await adminService.listCommunityMessages(adminUserId, userId, query);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        res.status(404).json({ error: "NOT_FOUND", message: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+
+  /**
+   * GET /admin/users/:id/community-calls
+   * Histórico de chamadas públicas do usuário nas Comunidades.
+   */
+  async listCommunityCalls(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const adminUserId = Number(req.user.sub);
+      const userId = (req.validatedParams as { id: number }).id;
+      const query = req.validatedQuery as ListAdminCommunityCallsQuery;
+      const result = await adminService.listCommunityCalls(adminUserId, userId, query);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        res.status(404).json({ error: "NOT_FOUND", message: err.message });
         return;
       }
       next(err);
@@ -175,9 +264,37 @@ export class AdminController {
    */
   async updateOrganization(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const adminUserId = Number(req.user.sub);
       const orgId = (req.validatedParams as { id: number }).id;
       const data = req.validatedBody as UpdateAdminOrganizationInput;
-      const result = await adminService.updateOrganization(orgId, data);
+      const result = await adminService.updateOrganization(adminUserId, orgId, data);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        res.status(404).json({ error: "NOT_FOUND", message: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+
+  /**
+   * DELETE /admin/organizations/:id
+   * Exclusão controlada da Comunidade (preserva o histórico).
+   */
+  async deleteOrganization(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const adminUserId = Number(req.user.sub);
+      const orgId = (req.validatedParams as { id: number }).id;
+      const result = await adminService.deleteOrganization(adminUserId, orgId);
       res.json(result);
     } catch (err) {
       if (err instanceof NotFoundError) {

@@ -5,6 +5,9 @@ import {
   generateStorageKey,
   generateUploadPresignedUrl,
   generateDownloadPresignedUrl,
+  getObjectMetadata,
+  hasValidImageSignature,
+  deleteObject,
   isAllowedMimeType,
   isValidFileSize,
   STORAGE_PREFIXES,
@@ -13,6 +16,7 @@ import type {
   UpdateProfileInput,
   ChangePasswordInput,
   AvatarPresignInput,
+  BannerPresignInput,
   NotificationPreferencesInput,
   PrivacySettingsInput,
   DeleteAccountInput,
@@ -25,6 +29,7 @@ export interface PublicProfile {
   email: string;
   education: string | null;
   avatar: string | null;
+  banner: string | null;
   createdAt: Date;
 }
 
@@ -39,6 +44,47 @@ export interface FullProfile extends PublicProfile {
 }
 
 export class ProfileService {
+  private async toFullProfile(user: any): Promise<FullProfile> {
+    const [avatar, banner] = await Promise.all([
+      user.avatar ? generateDownloadPresignedUrl(user.avatar) : null,
+      user.banner ? generateDownloadPresignedUrl(user.banner) : null,
+    ]);
+
+    return {
+      id: user.id, name: user.name, email: user.email, phone: user.phone,
+      education: user.education, avatar, banner, isActive: user.isActive,
+      roles: user.userRoles.map((ur: any) => ur.role.code), timezone: user.timezone,
+      language: user.language,
+      notificationPreferences: user.notificationPreferences as Record<string, unknown> | null,
+      privacySettings: user.privacySettings as Record<string, unknown> | null,
+      createdAt: user.createdAt,
+    };
+  }
+
+  private assertOwnedImageKey(userId: number, key: string, prefix: string) {
+    if (!key.startsWith(`${prefix}/${userId}/`) || key.includes("..")) {
+      throw new ForbiddenError("Arquivo não pertence a este usuário");
+    }
+  }
+
+  private async validateUploadedImage(key: string, maxBytes: number) {
+    try {
+      const metadata = await getObjectMetadata(key);
+      if (!metadata.contentType || !isAllowedMimeType(metadata.contentType) || !metadata.contentType.startsWith("image/")) {
+        throw new ValidationError("O arquivo enviado não é uma imagem permitida");
+      }
+      if (!metadata.contentLength || !isValidFileSize(metadata.contentLength, maxBytes)) {
+        throw new ValidationError("O arquivo enviado excede o limite permitido");
+      }
+      if (!(await hasValidImageSignature(key, metadata.contentType))) {
+        throw new ValidationError("O conteúdo do arquivo não corresponde a uma imagem válida");
+      }
+    } catch (error) {
+      if (error instanceof ValidationError) throw error;
+      throw new ValidationError("Não foi possível confirmar o upload da imagem");
+    }
+  }
+
   async getMyProfile(userId: number): Promise<FullProfile> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -47,21 +93,7 @@ export class ProfileService {
 
     if (!user) throw new NotFoundError("Usuário", userId);
 
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-      education: user.education,
-      avatar: user.avatar,
-      isActive: user.isActive,
-      roles: user.userRoles.map((ur) => ur.role.code),
-      timezone: user.timezone,
-      language: user.language,
-      notificationPreferences: user.notificationPreferences as Record<string, unknown> | null,
-      privacySettings: user.privacySettings as Record<string, unknown> | null,
-      createdAt: user.createdAt,
-    };
+    return this.toFullProfile(user);
   }
 
   async getPublicProfile(userId: number): Promise<PublicProfile> {
@@ -73,13 +105,18 @@ export class ProfileService {
         email: true,
         education: true,
         avatar: true,
+        banner: true,
         createdAt: true,
       },
     });
 
     if (!user) throw new NotFoundError("Usuário", userId);
 
-    return user;
+    return {
+      ...user,
+      avatar: user.avatar ? await generateDownloadPresignedUrl(user.avatar) : null,
+      banner: user.banner ? await generateDownloadPresignedUrl(user.banner) : null,
+    };
   }
 
   async updateProfile(userId: number, data: UpdateProfileInput): Promise<FullProfile> {
@@ -116,21 +153,7 @@ export class ProfileService {
       include: { userRoles: { include: { role: true } } },
     });
 
-    return {
-      id: updated.id,
-      name: updated.name,
-      email: updated.email,
-      phone: updated.phone,
-      education: updated.education,
-      avatar: updated.avatar,
-      isActive: updated.isActive,
-      roles: updated.userRoles.map((ur) => ur.role.code),
-      timezone: updated.timezone,
-      language: updated.language,
-      notificationPreferences: updated.notificationPreferences as Record<string, unknown> | null,
-      privacySettings: updated.privacySettings as Record<string, unknown> | null,
-      createdAt: updated.createdAt,
-    };
+    return this.toFullProfile(updated);
   }
 
   async changePassword(userId: number, data: ChangePasswordInput): Promise<void> {
@@ -197,8 +220,8 @@ export class ProfileService {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundError("Usuário", userId);
 
-    // TODO: Opcional - deletar avatar antigo do storage
-    // if (user.avatar) await deleteObject(user.avatar);
+    this.assertOwnedImageKey(userId, storageKey, STORAGE_PREFIXES.AVATAR);
+    await this.validateUploadedImage(storageKey, 5 * 1024 * 1024);
 
     const updated = await prisma.user.update({
       where: { id: userId },
@@ -206,21 +229,8 @@ export class ProfileService {
       include: { userRoles: { include: { role: true } } },
     });
 
-    return {
-      id: updated.id,
-      name: updated.name,
-      email: updated.email,
-      phone: updated.phone,
-      education: updated.education,
-      avatar: updated.avatar,
-      isActive: updated.isActive,
-      roles: updated.userRoles.map((ur) => ur.role.code),
-      timezone: updated.timezone,
-      language: updated.language,
-      notificationPreferences: updated.notificationPreferences as Record<string, unknown> | null,
-      privacySettings: updated.privacySettings as Record<string, unknown> | null,
-      createdAt: updated.createdAt,
-    };
+    if (user.avatar && user.avatar !== storageKey) deleteObject(user.avatar).catch(() => undefined);
+    return this.toFullProfile(updated);
   }
 
   /**
@@ -230,8 +240,7 @@ export class ProfileService {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundError("Usuário", userId);
 
-    // TODO: Opcional - deletar do storage
-    // if (user.avatar) await deleteObject(user.avatar);
+    if (user.avatar) deleteObject(user.avatar).catch(() => undefined);
 
     const updated = await prisma.user.update({
       where: { id: userId },
@@ -239,21 +248,38 @@ export class ProfileService {
       include: { userRoles: { include: { role: true } } },
     });
 
-    return {
-      id: updated.id,
-      name: updated.name,
-      email: updated.email,
-      phone: updated.phone,
-      education: updated.education,
-      avatar: updated.avatar,
-      isActive: updated.isActive,
-      roles: updated.userRoles.map((ur) => ur.role.code),
-      timezone: updated.timezone,
-      language: updated.language,
-      notificationPreferences: updated.notificationPreferences as Record<string, unknown> | null,
-      privacySettings: updated.privacySettings as Record<string, unknown> | null,
-      createdAt: updated.createdAt,
-    };
+    return this.toFullProfile(updated);
+  }
+
+  async createBannerPresignedUrl(userId: number, data: BannerPresignInput) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundError("Usuário", userId);
+    const key = generateStorageKey(STORAGE_PREFIXES.BANNER, userId, data.originalName);
+    return generateUploadPresignedUrl(key, data.mimeType);
+  }
+
+  async confirmBannerUpload(userId: number, storageKey: string): Promise<FullProfile> {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundError("Usuário", userId);
+    this.assertOwnedImageKey(userId, storageKey, STORAGE_PREFIXES.BANNER);
+    await this.validateUploadedImage(storageKey, 8 * 1024 * 1024);
+    const updated = await prisma.user.update({
+      where: { id: userId }, data: { banner: storageKey },
+      include: { userRoles: { include: { role: true } } },
+    });
+    if (user.banner && user.banner !== storageKey) deleteObject(user.banner).catch(() => undefined);
+    return this.toFullProfile(updated);
+  }
+
+  async deleteBanner(userId: number): Promise<FullProfile> {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundError("Usuário", userId);
+    const updated = await prisma.user.update({
+      where: { id: userId }, data: { banner: null },
+      include: { userRoles: { include: { role: true } } },
+    });
+    if (user.banner) deleteObject(user.banner).catch(() => undefined);
+    return this.toFullProfile(updated);
   }
 
   // ----------------------------------------------------------

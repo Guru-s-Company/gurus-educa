@@ -125,3 +125,10 @@
     transition: none;
   }
 }
+
+/* Em telas menores, a lista de encontros é a agenda; o calendário completo entra no lg. */
+.lessons-side > .calls-calendar { display: none; }
+
+@media (min-width: 1024px) {
+  .lessons-side > .calls-calendar { display: block; }
+}

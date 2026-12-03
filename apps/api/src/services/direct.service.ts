@@ -30,6 +30,34 @@ export class DirectService {
       : { userAId: userId2, userBId: userId1 };
   }
 
+  private async canStartConversation(userId: number, targetUserId: number): Promise<boolean> {
+    const targetUser = await prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { isActive: true, privacySettings: true },
+    });
+    if (!targetUser?.isActive) return false;
+
+    const privacySettings = targetUser.privacySettings as Record<string, unknown> | null;
+    const allowDirectMessages = privacySettings?.allowDirectMessages;
+    if (privacySettings?.showInDirectory === false || allowDirectMessages === "none") return false;
+    if (allowDirectMessages !== "organization") return true;
+
+    const sharedOrganization = await prisma.organizationMember.findFirst({
+      where: {
+        userId,
+        status: "ACTIVE",
+        organization: {
+          deletedAt: null,
+          members: {
+            some: { userId: targetUserId, status: "ACTIVE" },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return Boolean(sharedOrganization);
+  }
+
   /**
    * Busca ou cria uma conversa entre dois usuários.
    * Retorna a conversa existente ou cria uma nova.
@@ -37,19 +65,11 @@ export class DirectService {
   async getOrCreateConversation(userId: number, targetUserId: number) {
     const { userAId, userBId } = this.normalizeUserPair(userId, targetUserId);
 
-    // Verifica se o usuário alvo existe e está ativo
-    const targetUser = await prisma.user.findUnique({
-      where: { id: targetUserId },
-      select: { id: true, isActive: true },
-    });
-    if (!targetUser?.isActive) throw new NotFoundError("Usuário ativo", targetUserId);
-
-    // Busca conversa existente
-    let conversation = await prisma.directConversation.findUnique({
+    const existingConversation = await prisma.directConversation.findUnique({
       where: { userAId_userBId: { userAId, userBId } },
       include: {
-        userA: { select: { id: true, name: true, email: true } },
-        userB: { select: { id: true, name: true, email: true } },
+        userA: { select: { id: true, name: true, avatar: true } },
+        userB: { select: { id: true, name: true, avatar: true } },
         messages: {
           where: { deletedAt: null },
           orderBy: { createdAt: "desc" },
@@ -59,28 +79,98 @@ export class DirectService {
       },
     });
 
-    if (!conversation) {
-      conversation = await prisma.directConversation.create({
-        data: { userAId, userBId },
-        include: {
-          userA: { select: { id: true, name: true, email: true } },
-          userB: { select: { id: true, name: true, email: true } },
-          messages: {
-            where: { deletedAt: null },
-            orderBy: { createdAt: "desc" },
-            take: 1,
-            include: { author: { select: { id: true, name: true } } },
-          },
-        },
-      });
+    if (existingConversation) {
+      // Privacy settings gate new conversations; established chats remain usable.
+      const otherUser = existingConversation.userAId === userId
+        ? existingConversation.userB
+        : existingConversation.userA;
+      return { ...existingConversation, otherUser };
     }
 
-    // Adiciona info do "outro" usuário para facilitar frontend
+    const targetIsAllowed = await this.canStartConversation(userId, targetUserId);
+    if (!targetIsAllowed) {
+      const targetUser = await prisma.user.findUnique({
+        where: { id: targetUserId },
+        select: { id: true, isActive: true },
+      });
+      if (!targetUser?.isActive) throw new NotFoundError("Usuário ativo", targetUserId);
+      throw new ForbiddenError("Este usuário não permite novas conversas com você");
+    }
+
+    const conversation = await prisma.directConversation.upsert({
+      where: { userAId_userBId: { userAId, userBId } },
+      create: { userAId, userBId },
+      update: {},
+      include: {
+        userA: { select: { id: true, name: true, avatar: true } },
+        userB: { select: { id: true, name: true, avatar: true } },
+        messages: {
+          where: { deletedAt: null },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          include: { author: { select: { id: true, name: true } } },
+        },
+      },
+    });
+
     const otherUser = conversation.userAId === userId ? conversation.userB : conversation.userA;
     return {
       ...conversation,
       otherUser,
     };
+  }
+
+  async searchUsers(userId: number, search: string) {
+    const currentMemberships = await prisma.organizationMember.findMany({
+      where: {
+        userId,
+        status: "ACTIVE",
+        organization: { deletedAt: null },
+      },
+      select: { organizationId: true },
+    });
+    const organizationIds = new Set(currentMemberships.map((membership) => membership.organizationId));
+
+    const candidates = await prisma.user.findMany({
+      where: {
+        id: { not: userId },
+        isActive: true,
+        name: { contains: search, mode: "insensitive" },
+      },
+      select: {
+        id: true,
+        name: true,
+        avatar: true,
+        privacySettings: true,
+        organizationMemberships: {
+          where: {
+            status: "ACTIVE",
+            organization: { deletedAt: null },
+          },
+          select: { organizationId: true },
+        },
+      },
+      orderBy: { name: "asc" },
+      take: 100,
+    });
+
+    return candidates
+      .filter((user) => {
+        const privacySettings = user.privacySettings as Record<string, unknown> | null;
+        if (privacySettings?.showInDirectory === false) return false;
+        if (privacySettings?.profileVisibility === "private") return false;
+        const permission = privacySettings?.allowDirectMessages;
+        if (permission === "none") return false;
+        if (
+          permission !== "organization" &&
+          privacySettings?.profileVisibility !== "organization"
+        ) return true;
+        return user.organizationMemberships.some((membership) =>
+          organizationIds.has(membership.organizationId),
+        );
+      })
+      .slice(0, 20)
+      .map(({ id, name, avatar }) => ({ id, name, avatar }));
   }
 
   /**
@@ -95,8 +185,8 @@ export class DirectService {
       prisma.directConversation.findMany({
         where,
         include: {
-          userA: { select: { id: true, name: true, email: true } },
-          userB: { select: { id: true, name: true, email: true } },
+          userA: { select: { id: true, name: true, avatar: true } },
+          userB: { select: { id: true, name: true, avatar: true } },
           messages: {
             where: { deletedAt: null },
             orderBy: { createdAt: "desc" },
@@ -129,8 +219,8 @@ export class DirectService {
     const conversation = await prisma.directConversation.findUnique({
       where: { id: conversationId },
       include: {
-        userA: { select: { id: true, name: true, email: true } },
-        userB: { select: { id: true, name: true, email: true } },
+        userA: { select: { id: true, name: true, avatar: true } },
+        userB: { select: { id: true, name: true, avatar: true } },
       },
     });
 
@@ -162,29 +252,37 @@ export class DirectService {
     if (query.before) where.id = { ...(where.id ?? {}), lt: query.before };
     if (query.after) where.id = { ...(where.id ?? {}), gt: query.after };
 
+    const orderBy = query.after
+      ? [{ createdAt: "asc" as const }, { id: "asc" as const }]
+      : [{ createdAt: "desc" as const }, { id: "desc" as const }];
     const [messages, total] = await Promise.all([
       prisma.directMessage.findMany({
         where,
         include: {
-          author: { select: { id: true, name: true, email: true } },
+          author: { select: { id: true, name: true } },
           attachments: true,
         },
-        orderBy: { createdAt: "asc" },
-        skip: (page - 1) * limit,
+        orderBy,
+        skip: query.before || query.after ? 0 : (page - 1) * limit,
         take: limit,
       }),
       prisma.directMessage.count({ where }),
     ]);
 
+    const chronologicalMessages = query.after ? messages : messages.reverse();
     return buildPaginatedResponse(
-      messages.map((message) => ({
-        ...message,
-        content: message.deletedAt ? null : message.content,
-        author: message.deletedAt ? null : message.author,
-        attachments: message.deletedAt
-          ? []
-          : message.attachments.map((att) => ({ ...att, sizeBytes: att.sizeBytes?.toString() ?? null })),
-      })),
+      await Promise.all(chronologicalMessages.map(async (message) => ({
+          ...message,
+          content: message.deletedAt ? null : message.content,
+          author: message.deletedAt ? null : message.author,
+          attachments: message.deletedAt
+            ? []
+            : await Promise.all(message.attachments.map(async (attachment) => ({
+                ...attachment,
+                sizeBytes: attachment.sizeBytes?.toString() ?? null,
+                downloadUrl: await generateDownloadPresignedUrl(attachment.storageKey),
+              }))),
+        }))),
       total,
       page,
       limit,
@@ -292,7 +390,14 @@ export class DirectService {
       },
     });
 
-    return { ...presigned, downloadUrl: await generateDownloadPresignedUrl(key) };
+    const attachment = await prisma.directMessageAttachment.findUniqueOrThrow({
+      where: { storageKey: key },
+    });
+    return {
+      ...presigned,
+      downloadUrl: await generateDownloadPresignedUrl(key),
+      attachment: { ...attachment, sizeBytes: attachment.sizeBytes?.toString() ?? null },
+    };
   }
 
   /**

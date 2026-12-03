@@ -88,9 +88,9 @@ Para ativá-la quando a API estiver pronta, defina `VITE_ENABLE_AUTH=true`.
 - Lista de comunidades: `features/community/mocks/communityList.js`.
 - Mensagens do servidor: `features/community/mocks/communityMocks.js`.
 - Dashboard da Home: `features/activities/mocks`, `features/notices/mocks`,
-  `features/progress/mocks`, `features/courses/mocks` e os mocks de dashboard
+  `features/progress/mocks` e os mocks de dashboard
   em `features/community/mocks`.
-- Conteúdo de cursos e conquistas ainda é demonstrativo.
+- Conquistas ainda são demonstrativas.
 
 Esses dados devem ser substituídos por serviços HTTP somente quando os
 respectivos contratos existirem no backend.
@@ -101,15 +101,15 @@ Os serviços da Home já estão preparados para trocar o mock pela API quando
 estes endpoints existirem. Com autenticação ativa, erros da API são exibidos
 no widget correspondente e podem ser tentados novamente.
 
-| Widget              | Endpoint                                 | Fonte esperada                        |
-| ------------------- | ---------------------------------------- | ------------------------------------- |
-| Próximas aulas      | `GET /sessions?status=SCHEDULED&limit=4` | `ClassSession`                        |
-| Tarefas pendentes   | `GET /activities?pending=true&limit=4`   | `Activity` sem `Submission` do aluno  |
+| Widget               | Endpoint                                 | Fonte esperada                        |
+| -------------------- | ---------------------------------------- | ------------------------------------- |
+| Próximas aulas       | `GET /sessions?status=SCHEDULED&limit=4` | `ClassSession`                        |
+| Tarefas pendentes    | `GET /activities?pending=true&limit=4`   | `Activity` sem `Submission` do aluno  |
 | Avisos recentes     | `GET /notices?limit=4`                   | Novo modelo de avisos                 |
-| Continuar estudando | `GET /me/learning/continue`              | Conteúdo e progresso                  |
-| Comunidades         | `GET /organizations?mine=true`           | `Organization` e `OrganizationMember` |
-| Mensagens recentes  | `GET /messages/recent?limit=3`           | Mensagens de canal e diretas          |
-| Seu progresso       | `GET /me/progress`                       | Notas e presença agregadas            |
+| Conversas recentes  | `GET /conversations?limit=100`           | `DirectConversation` e `DirectMessage` |
+| Comunidades          | `GET /organizations?mine=true`           | `Organization` e `OrganizationMember` |
+| Mensagens recentes  | `GET /messages/recent?limit=3`           | Mensagens de canal                    |
+| Seu progresso        | `GET /me/progress`                       | Notas e presença agregadas            |
 
 ## Contratos de configurações
 

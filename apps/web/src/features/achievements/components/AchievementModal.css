@@ -299,6 +299,12 @@
   }
 }
 
+@media (max-width: 767px) {
+  .achievement-modal__backdrop { padding: 0; place-items: stretch; }
+  .achievement-modal { width: 100%; max-height: none; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .achievement-modal .achievement-modal__close { flex-basis: 44px; width: 44px; height: 44px; }
+}
+
 @keyframes achievement-modal-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -173,3 +173,8 @@
     gap: var(--spacing-sm);
   }
 }
+
+@media (max-width: 767px) {
+  .upcoming-lessons-modal__backdrop { padding: 0; place-items: stretch; }
+  .upcoming-lessons-modal { width: 100%; max-height: none; height: 100dvh; border-radius: 0; box-shadow: none; }
+}

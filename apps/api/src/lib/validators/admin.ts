@@ -16,7 +16,7 @@ export const adminUserIdParamSchema = z.object({
 
 export const listAdminUsersQuerySchema = paginationSchema.extend({
   search: z.string().trim().max(100).optional(),
-  role: z.enum(["STUDENT", "TEACHER", "ADMIN"]).optional(),
+  role: z.enum(["STUDENT", "TEACHER", "ADMIN", "SUPER_ADMIN"]).optional(),
   isActive: z.enum(["true", "false"]).optional().transform((v) => v === undefined ? undefined : v === "true"),
   sortBy: z.enum(["createdAt", "name", "email", "updatedAt"]).optional().default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
@@ -26,13 +26,11 @@ export const updateAdminUserSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   email: z.string().email().optional(),
   phone: z.string().trim().max(20).optional(),
-  isActive: z.boolean().optional(),
   education: z.enum(["ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "GRADUACAO", "POS_GRADUACAO"]).optional().nullable(),
-  roles: z.array(z.enum(["STUDENT", "TEACHER", "ADMIN"])).optional(),
 }).strict();
 
 export const updateUserRolesSchema = z.object({
-  roles: z.array(z.enum(["STUDENT", "TEACHER", "ADMIN"])).min(1, "Pelo menos uma role é obrigatória"),
+  roles: z.array(z.enum(["STUDENT", "TEACHER", "ADMIN", "SUPER_ADMIN"])).min(1, "Pelo menos uma role é obrigatória"),
 }).strict();
 
 export const toggleUserActiveSchema = z.object({
@@ -50,6 +48,7 @@ export const adminOrganizationIdParamSchema = z.object({
 export const listAdminOrganizationsQuerySchema = paginationSchema.extend({
   search: z.string().trim().max(100).optional(),
   visibility: z.enum(["PUBLIC", "PRIVATE"]).optional(),
+  isActive: z.enum(["true", "false"]).optional().transform((v) => v === undefined ? undefined : v === "true"),
   sortBy: z.enum(["createdAt", "name", "updatedAt"]).optional().default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
 });
@@ -94,6 +93,28 @@ export const adminStatsQuerySchema = z.object({
 });
 
 // ============================================================
+// ADMIN HISTÓRICOS (somente leitura)
+// ============================================================
+
+/**
+ * Filtro de período compartilhado pelos históricos administrativos.
+ * "all" não aplica filtro de data.
+ */
+export const adminPeriodQuerySchema = z.object({
+  period: z.enum(["7d", "30d", "90d", "all"]).optional().default("all"),
+});
+
+export const listAdminCommunityMessagesQuerySchema = paginationSchema
+  .extend({
+    period: z.enum(["7d", "30d", "90d", "all"]).optional().default("all"),
+  });
+
+export const listAdminCommunityCallsQuerySchema = paginationSchema
+  .extend({
+    period: z.enum(["7d", "30d", "90d", "all"]).optional().default("all"),
+  });
+
+// ============================================================
 // TYPES (inferidos dos schemas)
 // ============================================================
 
@@ -106,3 +127,5 @@ export type UpdateAdminOrganizationInput = z.infer<typeof updateAdminOrganizatio
 export type ListAdminProjectsQuery = z.infer<typeof listAdminProjectsQuerySchema>;
 export type UpdateAdminProjectInput = z.infer<typeof updateAdminProjectSchema>;
 export type AdminStatsQuery = z.infer<typeof adminStatsQuerySchema>;
+export type ListAdminCommunityMessagesQuery = z.infer<typeof listAdminCommunityMessagesQuerySchema>;
+export type ListAdminCommunityCallsQuery = z.infer<typeof listAdminCommunityCallsQuerySchema>;

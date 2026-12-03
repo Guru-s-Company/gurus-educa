@@ -1,9 +1,13 @@
 import { Sparkles } from "lucide-react";
 import "./HomeHero.css";
 
-export default function HomeHero({ name = "estudante", nextLabel = null }) {
+export default function HomeHero({ name = "estudante", banner = null, nextLabel = null }) {
   return (
-    <header className="home-hero">
+    <header
+      className="home-hero"
+      style={banner ? { backgroundImage: `url("${banner}")` } : undefined}
+    >
+      <div className="home-hero__overlay" aria-hidden="true" />
       <div>
         <p className="home-hero__eyebrow">Painel do aluno</p>
         <h1>Olá, {name}!</h1>

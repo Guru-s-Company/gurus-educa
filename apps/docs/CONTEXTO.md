@@ -702,7 +702,7 @@ As rotas identificadas em `apps/web/src/app/App.jsx` incluem:
 | `/login` | Login |
 | `/cadastro` | Cadastro |
 | `/` | Home |
-| `/cursos` | Cursos |
+| `/conversas` | Conversas privadas |
 | `/aulas` | Aulas |
 | `/comunidades` | Comunidades |
 | `/comunidades/:communityId` | Detalhes da comunidade |

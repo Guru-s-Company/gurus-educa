@@ -10,6 +10,8 @@ import {
   Pencil,
   Save,
   ShieldCheck,
+  Trash2,
+  Upload,
   UserRound,
   X,
 } from "lucide-react";
@@ -84,6 +86,9 @@ export default function ProfileModal({ onClose }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const avatarInputRef = useRef(null);
+  const bannerInputRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -207,6 +212,8 @@ export default function ProfileModal({ onClose }) {
       updateUser?.({
         name: updatedProfile.name,
         email: updatedProfile.email,
+        avatar: updatedProfile.avatar,
+        banner: updatedProfile.banner,
       });
       setIsEditing(false);
       setNotice("Suas informações foram atualizadas.");
@@ -215,6 +222,52 @@ export default function ProfileModal({ onClose }) {
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function handleImageChange(event, kind) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || isUploading) return;
+    const maximumSize = kind === "avatar" ? 5 * 1024 * 1024 : 8 * 1024 * 1024;
+    const allowedTypes = kind === "avatar"
+      ? ["image/jpeg", "image/png", "image/gif", "image/webp"]
+      : ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type) || file.size > maximumSize) {
+      setError(`Selecione uma imagem permitida de até ${kind === "avatar" ? "5" : "8"} MB.`);
+      return;
+    }
+
+    setIsUploading(true); setError(""); setNotice("");
+    try {
+      const presigned = kind === "avatar"
+        ? await profileService.createAvatarUploadUrl(file, accessToken)
+        : await profileService.createBannerUploadUrl(file, accessToken);
+      const upload = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+      if (!upload.ok) throw new Error("Não foi possível enviar a imagem ao armazenamento.");
+      const result = kind === "avatar"
+        ? await profileService.confirmAvatarUpload(presigned.key, accessToken)
+        : await profileService.confirmBannerUpload(presigned.key, accessToken);
+      setProfile(result.profile);
+      updateUser?.({ name: result.profile.name, email: result.profile.email, avatar: result.profile.avatar, banner: result.profile.banner });
+      setNotice(kind === "avatar" ? "Sua foto foi atualizada." : "Seu banner foi atualizado.");
+    } catch (requestError) {
+      setError(requestError.message || "Não foi possível atualizar a imagem.");
+    } finally { setIsUploading(false); }
+  }
+
+  async function handleImageRemoval(kind) {
+    if (isUploading) return;
+    setIsUploading(true); setError(""); setNotice("");
+    try {
+      const result = kind === "avatar"
+        ? await profileService.deleteAvatar(accessToken)
+        : await profileService.deleteBanner(accessToken);
+      setProfile(result.profile);
+      updateUser?.({ name: result.profile.name, email: result.profile.email, avatar: result.profile.avatar, banner: result.profile.banner });
+      setNotice(kind === "avatar" ? "Sua foto foi removida." : "Seu banner foi removido.");
+    } catch (requestError) {
+      setError(requestError.message || "Não foi possível remover a imagem.");
+    } finally { setIsUploading(false); }
   }
 
   const roleLabels = (profile?.roles || []).map(
@@ -268,7 +321,7 @@ export default function ProfileModal({ onClose }) {
           <form className="profile-modal__form" onSubmit={handleSubmit}>
             <div className="profile-modal__identity">
               <div className="profile-modal__avatar" aria-hidden="true">
-                {getInitials(profile.name) || <UserRound size={30} />}
+                {profile.avatar ? <img src={profile.avatar} alt="" /> : getInitials(profile.name) || <UserRound size={30} />}
               </div>
 
               <div className="profile-modal__identity-copy">
@@ -300,6 +353,42 @@ export default function ProfileModal({ onClose }) {
                 {profile.isActive ? "Conta ativa" : "Conta inativa"}
               </span>
             </div>
+
+            <section className="profile-modal__personalization" aria-labelledby="profile-personalization-title">
+              <div className="profile-modal__section-heading">
+                <div>
+                  <h3 id="profile-personalization-title">Personalização do perfil</h3>
+                  <p>Escolha sua foto e o banner exibido no início.</p>
+                </div>
+              </div>
+              <div className="profile-modal__image-settings">
+                <div className="profile-modal__image-setting">
+                  <div className="profile-modal__image-preview profile-modal__image-preview--avatar">
+                    {profile.avatar ? <img src={profile.avatar} alt="Foto de perfil atual" /> : getInitials(profile.name)}
+                  </div>
+                  <div><strong>Foto de perfil</strong><span>JPEG, PNG, GIF ou WebP · até 5 MB</span>
+                    <div className="profile-modal__image-actions">
+                      <button type="button" onClick={() => avatarInputRef.current?.click()} disabled={isUploading}><Upload size={15} />Alterar foto</button>
+                      {profile.avatar && <button type="button" onClick={() => handleImageRemoval("avatar")} disabled={isUploading}><Trash2 size={15} />Remover</button>}
+                    </div>
+                  </div>
+                </div>
+                <div className="profile-modal__image-setting profile-modal__image-setting--banner">
+                  <div className="profile-modal__image-preview profile-modal__image-preview--banner">
+                    {profile.banner ? <img src={profile.banner} alt="Banner atual" /> : <span>Seu banner</span>}
+                  </div>
+                  <div><strong>Banner pessoal</strong><span>JPEG, PNG ou WebP · até 8 MB · recomendado 1600 × 500</span>
+                    <div className="profile-modal__image-actions">
+                      <button type="button" onClick={() => bannerInputRef.current?.click()} disabled={isUploading}><Upload size={15} />Alterar banner</button>
+                      {profile.banner && <button type="button" onClick={() => handleImageRemoval("banner")} disabled={isUploading}><Trash2 size={15} />Remover</button>}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <input ref={avatarInputRef} className="profile-modal__file-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(event) => handleImageChange(event, "avatar")} />
+              <input ref={bannerInputRef} className="profile-modal__file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => handleImageChange(event, "banner")} />
+              {isUploading && <p className="profile-modal__upload-status"><LoaderCircle className="profile-modal__spinner" size={16} /> Enviando imagem...</p>}
+            </section>
 
             <div className="profile-modal__section-heading">
               <div>

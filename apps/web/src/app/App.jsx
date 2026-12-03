@@ -5,9 +5,9 @@ import PublicLayout from "./components/layout/PublicLayout/PublicLayout";
 import Home from "../features/home/pages/HomePage";
 import Community from "../features/community/pages/CommunityPage";
 import AuthSlider from "../features/auth/components/AuthSlider/AuthSlider";
-import Courses from "../features/courses/pages/CoursesPage";
 import Achievements from "../features/achievements/pages/AchievementsPage";
 import CommunityServer from "../features/community/pages/CommunityServerPage";
+import Conversations from "../features/conversations/pages/ConversationsPage";
 
 function App() {
   return (
@@ -21,7 +21,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
-            <Route path="/cursos" element={<Courses />} />
+            <Route path="/conversas" element={<Conversations />} />
             <Route path="/comunidades" element={<Community />} />
             <Route path="/comunidades/:communityId" element={<CommunityServer />} />
             <Route path="/conquistas" element={<Achievements />} />

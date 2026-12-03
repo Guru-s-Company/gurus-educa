@@ -6,6 +6,7 @@ import type {
   CreateDirectMessageInput,
   UpdateDirectMessageInput,
   ListDirectMessagesQuery,
+  SearchDirectUsersQuery,
 } from "../lib/validators/direct";
 
 export class DirectController {
@@ -48,6 +49,24 @@ export class DirectController {
       const limit = Number(req.query.limit ?? 20);
       const result = await directService.listConversations(Number(req.user.sub), page, limit);
       res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /conversations/users?search=nome
+   * Busca usuários que permitem novas conversas com o usuário autenticado.
+   */
+  async searchUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+      const query = req.query as unknown as SearchDirectUsersQuery;
+      const result = await directService.searchUsers(Number(req.user.sub), query.search);
+      res.json({ data: result });
     } catch (err) {
       next(err);
     }

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { pathToFileURL } from "node:url";
 import express, { type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -202,7 +203,11 @@ app.use((_req, res) => {
 const port = Number(process.env.PORT ?? 3333);
 
 // Só inicia o servidor se não estiver em ambiente de teste
-if (process.env.NODE_ENV !== "test") {
+if (
+  process.env.NODE_ENV !== "test" &&
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   app.listen(port, () => {
     console.log(`API rodando em http://localhost:${port}`);
     console.log(`Health check: http://localhost:${port}/health`);

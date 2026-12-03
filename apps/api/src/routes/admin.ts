@@ -15,15 +15,19 @@ import {
   listAdminProjectsQuerySchema,
   updateAdminProjectSchema,
   adminStatsQuerySchema,
+  listAdminCommunityMessagesQuerySchema,
+  listAdminCommunityCallsQuerySchema,
 } from "../lib/validators/admin";
 
 const router = Router();
 
 /**
- * Todas as rotas de admin exigem autenticação + role ADMIN
+ * Todas as rotas de admin exigem autenticação + role ADMIN ou SUPER_ADMIN.
+ * A Conta Mestra (SUPER_ADMIN) é a única que pode conceder acesso
+ * administrativo a terceiros — a checagem fina fica no service.
  */
 router.use(requireAuth);
-router.use(requireRole("ADMIN"));
+router.use(requireRole("ADMIN", "SUPER_ADMIN"));
 
 // ============================================================
 // USERS
@@ -95,6 +99,40 @@ router.patch(
   adminController.toggleUserActive
 );
 
+/**
+ * DELETE /admin/users/:id
+ * Exclusão controlada da conta (anonimização + revogação de sessões).
+ * O histórico da conta é preservado.
+ */
+router.delete(
+  "/users/:id",
+  validateParams(adminUserIdParamSchema),
+  adminController.deleteUser
+);
+
+/**
+ * GET /admin/users/:id/community-messages
+ * Histórico de mensagens públicas do usuário nas Comunidades.
+ * Nunca consulta mensagens diretas.
+ */
+router.get(
+  "/users/:id/community-messages",
+  validateParams(adminUserIdParamSchema),
+  validateQuery(listAdminCommunityMessagesQuerySchema),
+  adminController.listCommunityMessages
+);
+
+/**
+ * GET /admin/users/:id/community-calls
+ * Histórico de chamadas públicas do usuário nas Comunidades.
+ */
+router.get(
+  "/users/:id/community-calls",
+  validateParams(adminUserIdParamSchema),
+  validateQuery(listAdminCommunityCallsQuerySchema),
+  adminController.listCommunityCalls
+);
+
 // ============================================================
 // ORGANIZATIONS
 // ============================================================
@@ -123,6 +161,17 @@ router.patch(
   validateParams(adminOrganizationIdParamSchema),
   validateBody(updateAdminOrganizationSchema),
   adminController.updateOrganization
+);
+
+/**
+ * DELETE /admin/organizations/:id
+ * Exclusão controlada da Comunidade: desativa e anonimiza o nome, preservando
+ * canais, mensagens e projetos.
+ */
+router.delete(
+  "/organizations/:id",
+  validateParams(adminOrganizationIdParamSchema),
+  adminController.deleteOrganization
 );
 
 // ============================================================

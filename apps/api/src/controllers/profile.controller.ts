@@ -3,6 +3,7 @@ import { profileService } from "../services/profile.service";
 import { NotFoundError } from "../lib/errors";
 import type {
   AvatarPresignInput,
+  BannerPresignInput,
   NotificationPreferencesInput,
   PrivacySettingsInput,
   DeleteAccountInput,
@@ -138,6 +139,30 @@ export class ProfileController {
     } catch (err) {
       next(err);
     }
+  }
+
+  async createBannerPresignedUrl(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) { res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" }); return; }
+      const result = await profileService.createBannerPresignedUrl(Number(req.user.sub), req.body as BannerPresignInput);
+      res.status(201).json(result);
+    } catch (err) { next(err); }
+  }
+
+  async confirmBannerUpload(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) { res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" }); return; }
+      const profile = await profileService.confirmBannerUpload(Number(req.user.sub), req.body.storageKey);
+      res.json({ profile });
+    } catch (err) { next(err); }
+  }
+
+  async deleteBanner(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) { res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" }); return; }
+      const profile = await profileService.deleteBanner(Number(req.user.sub));
+      res.json({ profile });
+    } catch (err) { next(err); }
   }
 
   // ----------------------------------------------------------

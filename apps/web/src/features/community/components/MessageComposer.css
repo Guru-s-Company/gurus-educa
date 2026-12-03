@@ -107,3 +107,21 @@
 .message-composer__modal footer {
   justify-content: flex-end;
 }
+
+/* Base mobile: o campo continua utilizável sem impor larguras rígidas. */
+.message-composer { align-items: stretch; }
+.message-composer__media-button { flex: 0 0 44px; width: 44px; min-width: 44px; max-width: 44px; }
+.message-composer__send-button { flex: 0 1 auto; width: auto; min-width: 44px; max-width: none; padding-inline: 0.75rem; }
+
+.community-server__chat-content .message-composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-top: var(--spacing-sm);
+  background: var(--secondary-background);
+}
+
+@media (min-width: 640px) {
+  .message-composer__media-button { flex-basis: 60px; width: 60px; min-width: 60px; max-width: 60px; }
+  .message-composer__send-button { flex: 0 0 9.375rem; width: 9.375rem; min-width: 9.375rem; max-width: 9.375rem; }
+}

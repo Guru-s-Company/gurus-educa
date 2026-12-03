@@ -15,17 +15,20 @@ import {
   clearRefreshTokenCookie,
   readRefreshToken,
 } from "../lib/auth-cookie";
+import { generateDownloadPresignedUrl } from "../lib/storage";
 
 const router = Router();
 
 /**
  * Monta a resposta pública do usuário a partir do registro do Prisma.
  */
-function toPublicUser(user: {
+async function toPublicUser(user: {
   id: number;
   name: string;
   email: string;
   education: string | null;
+  avatar: string | null;
+  banner: string | null;
   userRoles: { role: { code: string } }[];
 }) {
   return {
@@ -33,6 +36,8 @@ function toPublicUser(user: {
     name: user.name,
     email: user.email,
     education: user.education,
+    avatar: user.avatar ? await generateDownloadPresignedUrl(user.avatar) : null,
+    banner: user.banner ? await generateDownloadPresignedUrl(user.banner) : null,
     roles: user.userRoles.map((ur) => ur.role.code),
   };
 }
@@ -157,7 +162,7 @@ router.get("/me", requireAuth, async (req: Request, res: Response, next: NextFun
       return;
     }
 
-    res.json({ user: toPublicUser(user) });
+    res.json({ user: await toPublicUser(user) });
   } catch (err) {
     next(err);
   }

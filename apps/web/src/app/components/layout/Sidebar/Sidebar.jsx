@@ -2,9 +2,9 @@ import { useCallback, useState } from "react";
 import "./Sidebar.css";
 
 import { NavLink } from "react-router-dom";
+import { MessagesSquare } from "lucide-react";
 import {
   AwardIcon,
-  BookOpenIcon,
   HomeIcon,
   SettingsIcon,
   UserIcon,
@@ -17,13 +17,14 @@ import SettingsModal from "../../../../features/settings/components/SettingsModa
 
 const ITEMS = [
   { path: "/", icon: <HomeIcon />, label: "Início" },
-  { path: "/cursos", icon: <BookOpenIcon />, label: "Meus cursos" },
+  { path: "/conversas", icon: <MessagesSquare />, label: "Conversas" },
   { path: "/comunidades", icon: <UsersIcon />, label: "Comunidades" },
   { path: "/conquistas", icon: <AwardIcon />, label: "Conquistas" },
 ];
 
 export default function Sidebar({ iconSize, shadowSize }) {
   const [expanded, setExpanded] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -42,7 +43,8 @@ export default function Sidebar({ iconSize, shadowSize }) {
   return (
     <>
       <aside
-        className={`sidebar ${expanded ? "expanded" : "collapsed"}`}
+        id="sidebar"
+        className={`sidebar ${expanded || mobileOpen ? "expanded" : "collapsed"} ${mobileOpen ? "is-mobile-open" : ""}`}
         style={style}
       >
         <header className="sidebar-header">
@@ -59,7 +61,7 @@ export default function Sidebar({ iconSize, shadowSize }) {
           >
             {ITEMS.map((item) => (
               <li key={item.path}>
-                <NavLink to={item.path} className="sidebar-item">
+                <NavLink to={item.path} className="sidebar-item" onClick={() => setMobileOpen(false)}>
                   <span className="sidebar-icon">{item.icon}</span>
                   <span className="sidebar-label">{item.label}</span>
                 </NavLink>
@@ -114,6 +116,18 @@ export default function Sidebar({ iconSize, shadowSize }) {
           </button>
         </footer>
       </aside>
+
+      <button
+        type="button"
+        className="sidebar-mobile-toggle"
+        aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
+        aria-expanded={mobileOpen}
+        aria-controls="sidebar"
+        onClick={() => setMobileOpen((open) => !open)}
+      >
+        <span aria-hidden="true">{mobileOpen ? "×" : "☰"}</span>
+      </button>
+      {mobileOpen && <button className="sidebar-overlay" type="button" aria-label="Fechar menu" onClick={() => setMobileOpen(false)} />}
 
       {isProfileOpen && <ProfileModal onClose={closeProfile} />}
       {isSettingsOpen && (
