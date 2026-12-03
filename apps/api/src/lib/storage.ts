@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /**
@@ -87,6 +87,26 @@ export async function deleteObject(key: string): Promise<void> {
   await s3Client.send(command);
 }
 
+/** Confirma que o upload direto foi concluído antes de vinculá-lo ao perfil. */
+export async function getObjectMetadata(key: string): Promise<{ contentType?: string; contentLength?: number }> {
+  const object = await s3Client.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
+  return { contentType: object.ContentType, contentLength: object.ContentLength };
+}
+
+/** Verifica a assinatura binária do arquivo, sem baixar a imagem inteira. */
+export async function hasValidImageSignature(key: string, mimeType: string): Promise<boolean> {
+  const object = await s3Client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key, Range: "bytes=0-31" }));
+  const body = object.Body as { transformToByteArray?: () => Promise<Uint8Array> } | undefined;
+  if (!body?.transformToByteArray) return false;
+  const bytes = await body.transformToByteArray();
+  const startsWith = (...signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
+  if (mimeType === "image/jpeg") return startsWith(0xff, 0xd8, 0xff);
+  if (mimeType === "image/png") return startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (mimeType === "image/gif") return startsWith(0x47, 0x49, 0x46, 0x38);
+  if (mimeType === "image/webp") return startsWith(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+  return false;
+}
+
 /**
  * Valida tipo MIME permitido
  */
@@ -140,6 +160,7 @@ export const STORAGE_PREFIXES = {
   CHANNEL_ATTACHMENT: "channel-attachments",
   DM_ATTACHMENT: "dm-attachments",
   AVATAR: "avatars",
+  BANNER: "banners",
 } as const;
 
 export type StoragePrefix = typeof STORAGE_PREFIXES[keyof typeof STORAGE_PREFIXES];

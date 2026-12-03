@@ -11,6 +11,7 @@ import {
 } from "../lib/auth";
 import { RoleCode } from "../../generated/prisma/enums";
 import { toEducationLevel } from "../lib/education";
+import { generateDownloadPresignedUrl } from "../lib/storage";
 
 /**
  * Erros de domínio da autenticação
@@ -46,6 +47,8 @@ export interface AuthResult {
     name: string;
     email: string;
     education: string | null;
+    avatar: string | null;
+    banner: string | null;
     roles: string[];
   };
   accessToken: string;
@@ -131,6 +134,8 @@ export class AuthService {
         name: result.user.name,
         email: result.user.email,
         education: result.user.education,
+        avatar: result.user.avatar ? await generateDownloadPresignedUrl(result.user.avatar) : null,
+        banner: result.user.banner ? await generateDownloadPresignedUrl(result.user.banner) : null,
         roles: result.user.userRoles.map((ur) => ur.role.code),
       },
       accessToken: result.accessToken,
@@ -186,6 +191,8 @@ export class AuthService {
         name: user.name,
         email: user.email,
         education: user.education,
+        avatar: user.avatar ? await generateDownloadPresignedUrl(user.avatar) : null,
+        banner: user.banner ? await generateDownloadPresignedUrl(user.banner) : null,
         roles: user.userRoles.map((ur) => ur.role.code),
       },
       accessToken,

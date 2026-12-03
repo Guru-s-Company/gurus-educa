@@ -24,7 +24,7 @@
   outline: none;
   animation: profile-modal-enter 260ms var(--easing-spring) both;
 
-  &__header {
+  .profile-modal__header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -52,14 +52,14 @@
     }
   }
 
-  &__eyebrow {
+  .profile-modal__eyebrow {
     color: var(--color-roxo-forte);
     font-size: 0.68rem;
     font-weight: 900;
     letter-spacing: 0.14em;
   }
 
-  &__close {
+  .profile-modal__close {
     display: grid;
     flex: 0 0 2.5rem;
     width: 2.5rem;
@@ -97,7 +97,7 @@
     }
   }
 
-  &__form {
+  .profile-modal__form {
     display: flex;
     flex: 1;
     min-height: 0;
@@ -107,7 +107,7 @@
     gap: 1.35rem;
   }
 
-  &__identity {
+  .profile-modal__identity {
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -118,7 +118,7 @@
     border-radius: 1rem;
   }
 
-  &__avatar {
+  .profile-modal__avatar {
     display: grid;
     flex: 0 0 4.1rem;
     width: 4.1rem;
@@ -131,9 +131,57 @@
     box-shadow: 4px 4px 0 var(--color-border);
     font-size: 1.25rem;
     font-weight: 900;
+
+    img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
   }
 
-  &__identity-copy {
+  .profile-modal__personalization {
+    padding: 1rem;
+    background: var(--color-apoio);
+    border: 2px solid var(--color-border);
+    border-radius: 1rem;
+  }
+
+  .profile-modal__image-settings { display: grid; gap: 0.85rem; margin-top: 0.85rem; }
+
+  .profile-modal__image-setting {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.8rem;
+    min-width: 0;
+
+    > div:last-child { display: flex; min-width: 0; flex-direction: column; gap: 0.18rem; }
+    strong { font-size: 0.9rem; }
+    span { color: var(--color-texto-secundario); font-size: 0.76rem; }
+  }
+
+  .profile-modal__image-setting--banner { grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr); }
+
+  .profile-modal__image-preview {
+    display: grid;
+    overflow: hidden;
+    place-items: center;
+    color: var(--color-foreground);
+    background: linear-gradient(135deg, var(--color-roxo-forte), #8172db);
+    border: 2px solid var(--color-border);
+    font-size: 0.82rem;
+    font-weight: 900;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+  }
+  .profile-modal__image-preview--avatar { width: 4rem; height: 4rem; border-radius: 50%; }
+  .profile-modal__image-preview--banner { width: 100%; aspect-ratio: 16 / 5; border-radius: 0.65rem; }
+  .profile-modal__image-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.35rem; }
+  .profile-modal__image-actions button {
+    display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.55rem;
+    color: var(--color-foreground); background: var(--color-secondary-background); border: 1px solid var(--color-border); border-radius: 0.45rem; font: inherit; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+  }
+  .profile-modal__file-input { display: none; }
+  .profile-modal__upload-status { display: flex; align-items: center; gap: 0.4rem; margin: 0.75rem 0 0; color: var(--color-roxo-forte); font-size: 0.82rem; font-weight: 800; }
+
+  .profile-modal__identity-copy {
     flex: 1;
     min-width: 0;
 
@@ -146,7 +194,7 @@
     }
   }
 
-  &__email {
+  .profile-modal__email {
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -157,14 +205,14 @@
     overflow-wrap: anywhere;
   }
 
-  &__roles {
+  .profile-modal__roles {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
     margin-top: 0.65rem;
   }
 
-  &__role {
+  .profile-modal__role {
     padding: 0.2rem 0.55rem;
     color: var(--color-foreground);
     background: var(--color-secondary-background);
@@ -174,7 +222,7 @@
     font-weight: 800;
   }
 
-  &__account-status {
+  .profile-modal__account-status {
     display: inline-flex;
     align-items: center;
     flex: 0 0 auto;
@@ -204,7 +252,7 @@
     }
   }
 
-  &__section-heading {
+  .profile-modal__section-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -227,7 +275,7 @@
     }
   }
 
-  &__edit-button {
+  .profile-modal__edit-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -265,7 +313,7 @@
     }
   }
 
-  &__fields {
+  .profile-modal__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem 1.2rem;
@@ -277,7 +325,7 @@
     }
   }
 
-  &__select-field {
+  .profile-modal__select-field {
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -291,7 +339,7 @@
     }
   }
 
-  &__select-wrap {
+  .profile-modal__select-wrap {
     position: relative;
 
     select {
@@ -332,7 +380,7 @@
     }
   }
 
-  &__metadata {
+  .profile-modal__metadata {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
@@ -372,7 +420,7 @@
     }
   }
 
-  &__feedback {
+  .profile-modal__feedback {
     display: flex;
     align-items: flex-start;
     gap: 0.55rem;
@@ -399,7 +447,7 @@
     }
   }
 
-  &__footer {
+  .profile-modal__footer {
     display: flex;
     justify-content: flex-end;
     gap: 0.75rem;
@@ -407,8 +455,8 @@
     margin-top: auto;
   }
 
-  &__primary-button,
-  &__secondary-button {
+  .profile-modal__primary-button,
+  .profile-modal__secondary-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -439,7 +487,7 @@
     }
   }
 
-  &__primary-button {
+  .profile-modal__primary-button {
     color: var(--color-foreground);
     background: var(--color-verde);
     box-shadow: 4px 4px 0 var(--color-border);
@@ -455,7 +503,7 @@
     }
   }
 
-  &__secondary-button {
+  .profile-modal__secondary-button {
     color: var(--color-foreground);
     background: var(--color-secondary-background);
     box-shadow: 4px 4px 0 var(--color-border);
@@ -472,7 +520,7 @@
     }
   }
 
-  &__state {
+  .profile-modal__state {
     display: flex;
     flex: 1;
     min-height: 17rem;
@@ -502,11 +550,11 @@
     }
   }
 
-  &__state--error > svg {
+  .profile-modal__state--error > svg {
     color: var(--color-perigo);
   }
 
-  &__spinner {
+  .profile-modal__spinner {
     animation: profile-modal-spin 900ms linear infinite;
   }
 }
@@ -542,43 +590,47 @@
     max-height: 94dvh;
     border-radius: 1rem;
 
-    &__header {
+    .profile-modal__header {
       padding: 1.1rem 1rem;
     }
 
-    &__form {
+    .profile-modal__form {
       padding: 1rem;
       gap: 1.1rem;
     }
 
-    &__identity {
+    .profile-modal__identity {
       align-items: flex-start;
       flex-wrap: wrap;
     }
 
-    &__account-status {
+    .profile-modal__account-status {
       margin-left: auto;
     }
 
-    &__section-heading {
+    .profile-modal__section-heading {
       align-items: flex-start;
       flex-direction: column;
     }
 
-    &__fields,
-    &__metadata {
+    .profile-modal__fields,
+    .profile-modal__metadata {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    &__footer {
+    .profile-modal__image-setting,
+    .profile-modal__image-setting--banner { grid-template-columns: 1fr; }
+    .profile-modal__image-preview--avatar { width: 4rem; }
+
+    .profile-modal__footer {
       position: sticky;
       bottom: -1rem;
       padding: 0.8rem 0 0.25rem;
       background: var(--color-background);
     }
 
-    &__primary-button,
-    &__secondary-button {
+    .profile-modal__primary-button,
+    .profile-modal__secondary-button {
       flex: 1;
       padding-inline: 0.8rem;
     }
@@ -594,4 +646,9 @@
   .profile-modal__spinner {
     animation-duration: 2s;
   }
+}
+
+@media (max-width: 767px) {
+  .profile-modal__backdrop { padding: 0; place-items: stretch; }
+  .profile-modal { width: 100%; max-height: none; height: 100dvh; border-radius: 0; box-shadow: none; }
 }

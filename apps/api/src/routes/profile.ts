@@ -8,6 +8,7 @@ import {
   changePasswordSchema,
   userIdParamSchema,
   avatarPresignSchema,
+  bannerPresignSchema,
   notificationPreferencesSchema,
   privacySettingsSchema,
   deleteAccountSchema,
@@ -57,6 +58,10 @@ router.post("/me/avatar", validateBody(z.object({ storageKey: z.string().min(1) 
  * Remove avatar do usuário
  */
 router.delete("/me/avatar", profileController.deleteAvatar);
+
+router.post("/me/banner/presign", validateBody(bannerPresignSchema), profileController.createBannerPresignedUrl);
+router.post("/me/banner", validateBody(z.object({ storageKey: z.string().min(1) })), profileController.confirmBannerUpload);
+router.delete("/me/banner", profileController.deleteBanner);
 
 // ============================================================
 // FASE 5: NOTIFICATIONS PREFERENCES
