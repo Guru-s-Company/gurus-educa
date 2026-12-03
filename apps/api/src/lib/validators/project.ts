@@ -231,3 +231,5 @@ export type CreateContributionInput = z.infer<typeof createContributionSchema>;
 export type ResolveContributionInput = z.infer<typeof resolveContributionSchema>;
 export type ContributionListQuery = z.infer<typeof contributionListQuerySchema>;
 export type CreateContributionAttachmentInput = z.infer<typeof createContributionAttachmentSchema>;
+export type CreateProjectVersionInput = z.infer<typeof createProjectVersionSchema>;
+export type ProjectFileUploadInput = z.infer<typeof projectFileUploadSchema>;

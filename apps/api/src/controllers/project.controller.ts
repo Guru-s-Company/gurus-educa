@@ -5,6 +5,7 @@ import type {
   CreateProjectInput,
   CreateProjectRoleInput,
   CreateProjectTaskInput,
+  CreateProjectVersionInput,
   ListProjectsQuery,
   UpdateProjectInput,
   UpdateProjectRoleInput,
@@ -13,6 +14,7 @@ import type {
   ResolveContributionInput,
   ContributionListQuery,
   CreateContributionAttachmentInput,
+  ProjectFileUploadInput,
 } from "../lib/validators/project";
 
 export class ProjectController {
@@ -32,7 +34,7 @@ export class ProjectController {
         res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
         return;
       }
-      const result = await projectService.createProject(Number(req.user.sub), req.body);
+      const result = await projectService.createProject(Number(req.user.sub), req.validatedBody as CreateProjectInput);
       res.status(201).json(result);
     } catch (err) {
       next(err);
@@ -51,7 +53,8 @@ export class ProjectController {
         res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
         return;
       }
-      const result = await projectService.listProjects(Number(req.user.sub), req.query as unknown as ListProjectsQuery);
+      // Use validatedQuery which has Zod defaults applied (page=1, limit=20)
+      const result = await projectService.listProjects(Number(req.user.sub), req.validatedQuery as ListProjectsQuery);
       res.json(result);
     } catch (err) {
       next(err);
@@ -93,7 +96,7 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.updateProject(Number(req.user.sub), projectId, req.body);
+      const result = await projectService.updateProject(Number(req.user.sub), projectId, req.validatedBody as UpdateProjectInput);
       res.json(result);
     } catch (err) {
       next(err);
@@ -134,7 +137,8 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.transferProject(Number(req.user.sub), projectId, req.body.ownerUserId);
+      const validated = req.validatedBody as { ownerUserId: number };
+      const result = await projectService.transferProject(Number(req.user.sub), projectId, validated.ownerUserId);
       res.json(result);
     } catch (err) {
       next(err);
@@ -183,11 +187,12 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
+      const validated = req.validatedBody as { userId: number; roleId?: number };
       const result = await projectService.addMember(
         Number(req.user.sub),
         projectId,
-        req.body.userId,
-        req.body.roleId,
+        validated.userId,
+        validated.roleId,
       );
       res.status(201).json(result);
     } catch (err) {
@@ -230,12 +235,13 @@ export class ProjectController {
       }
       const projectId = Number(req.params.id);
       const memberId = Number(req.params.memberId);
+      const validated = req.validatedBody as { roleId: number; permissionOverrides?: Array<{ permission: "MANAGE_MEMBERS" | "MANAGE_TASKS" | "MANAGE_PROJECT" | "INVITE_COLLABORATORS" | "EDIT_DESCRIPTION" | "UPLOAD_FILES" | "DELETE_FILES" | "MANAGE_VERSIONS" | "REVIEW_CONTRIBUTIONS" | "PUBLISH_PROJECT" | "VIEW_HISTORY"; allowed: boolean }> };
       const result = await projectService.updateMember(
         Number(req.user.sub),
         projectId,
         memberId,
-        req.body.roleId,
-        req.body.permissionOverrides,
+        validated.roleId,
+        validated.permissionOverrides,
       );
       res.json(result);
     } catch (err) {
@@ -302,7 +308,7 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.createRole(Number(req.user.sub), projectId, req.body);
+      const result = await projectService.createRole(Number(req.user.sub), projectId, req.validatedBody as CreateProjectRoleInput);
       res.status(201).json(result);
     } catch (err) {
       next(err);
@@ -324,7 +330,7 @@ export class ProjectController {
       }
       const projectId = Number(req.params.id);
       const roleId = Number(req.params.roleId);
-      const result = await projectService.updateRole(Number(req.user.sub), projectId, roleId, req.body);
+      const result = await projectService.updateRole(Number(req.user.sub), projectId, roleId, req.validatedBody as UpdateProjectRoleInput);
       res.json(result);
     } catch (err) {
       next(err);
@@ -393,7 +399,8 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.createVersion(Number(req.user.sub), projectId, req.body.description);
+      const validated = req.validatedBody as CreateProjectVersionInput;
+      const result = await projectService.createVersion(Number(req.user.sub), projectId, validated.description);
       res.status(201).json(result);
     } catch (err) {
       next(err);
@@ -439,7 +446,8 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.createProjectFileUpload(Number(req.user.sub), projectId, req.body);
+      const validated = req.validatedBody as ProjectFileUploadInput;
+      const result = await projectService.createProjectFileUpload(Number(req.user.sub), projectId, validated);
       res.status(201).json(result);
     } catch (err) {
       next(err);
@@ -554,7 +562,8 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.createTask(Number(req.user.sub), projectId, req.body);
+      // Use validatedBody which has Zod defaults applied (assigneeMemberIds=[])
+      const result = await projectService.createTask(Number(req.user.sub), projectId, req.validatedBody as CreateProjectTaskInput);
       res.status(201).json(result);
     } catch (err) {
       next(err);
@@ -576,7 +585,7 @@ export class ProjectController {
       }
       const projectId = Number(req.params.id);
       const taskId = Number(req.params.taskId);
-      const result = await projectService.updateTask(Number(req.user.sub), projectId, taskId, req.body);
+      const result = await projectService.updateTask(Number(req.user.sub), projectId, taskId, req.validatedBody as UpdateProjectTaskInput);
       res.json(result);
     } catch (err) {
       next(err);
@@ -622,7 +631,7 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.createContributionRequest(Number(req.user.sub), projectId, req.body as CreateContributionInput);
+      const result = await projectService.createContributionRequest(Number(req.user.sub), projectId, req.validatedBody as CreateContributionInput);
       res.status(201).json(result);
     } catch (err) {
       next(err);
@@ -643,7 +652,8 @@ export class ProjectController {
         return;
       }
       const projectId = Number(req.params.id);
-      const result = await projectService.listContributionRequests(Number(req.user.sub), projectId, req.query as unknown as ContributionListQuery);
+      // Use validatedQuery which has Zod defaults applied (page=1, limit=20)
+      const result = await projectService.listContributionRequests(Number(req.user.sub), projectId, req.validatedQuery as ContributionListQuery);
       res.json(result);
     } catch (err) {
       next(err);
@@ -663,7 +673,8 @@ export class ProjectController {
         res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
         return;
       }
-      const result = await projectService.listMyContributionRequests(Number(req.user.sub), req.query as unknown as ContributionListQuery);
+      // Use validatedQuery which has Zod defaults applied (page=1, limit=20)
+      const result = await projectService.listMyContributionRequests(Number(req.user.sub), req.validatedQuery as ContributionListQuery);
       res.json(result);
     } catch (err) {
       next(err);
@@ -689,7 +700,7 @@ export class ProjectController {
         Number(req.user.sub),
         projectId,
         requestId,
-        req.body as ResolveContributionInput,
+        req.validatedBody as ResolveContributionInput,
       );
       res.json(result);
     } catch (err) {
@@ -758,7 +769,7 @@ export class ProjectController {
         Number(req.user.sub),
         projectId,
         requestId,
-        req.body as CreateContributionAttachmentInput,
+        req.validatedBody as CreateContributionAttachmentInput,
       );
       res.status(201).json(result);
     } catch (err) {
