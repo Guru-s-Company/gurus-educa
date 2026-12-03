@@ -372,4 +372,19 @@
       transition: none;
     }
   }
+
+  /* No celular, a mesma semana é apresentada como agenda vertical rolável. */
+  @media (max-width: 767px) {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+
+    .cronograma__cabecalho { align-items: flex-start; }
+    .cronograma__navegacao { width: 100%; justify-content: space-between; }
+    .cronograma__botao { min-height: 44px; }
+    .cronograma__semana { flex: none; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+    .cronograma__dia { overflow: visible; }
+    .cronograma__eventos { min-height: auto; overflow: visible; }
+  }
 }
