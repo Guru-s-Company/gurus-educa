@@ -20,6 +20,8 @@ import { AuthError } from "./services/auth.service";
 import { AppError, isAppError } from "./lib/errors";
 import { requireAuth } from "./middlewares/auth";
 import { globalRateLimiter, authRateLimiter, adminRateLimiter } from "./middlewares/rateLimiter";
+import { logger, requestLogger } from "./lib/logger";
+import { metricsMiddleware, metricsEndpoint } from "./lib/metrics";
 
 export const app = express();
 
@@ -50,10 +52,18 @@ app.use(
 app.use(cookieParser());
 app.use(express.json());
 
-// Rate limiting global
-app.use(globalRateLimiter);
+// Structured logging com Pino
+app.use(requestLogger());
 
-// Request logging (desenvolvimento)
+// Métricas Prometheus
+app.use(metricsMiddleware());
+
+// Rate limiting global (pula em testes para evitar timeout)
+if (process.env.NODE_ENV !== "test") {
+  app.use(globalRateLimiter);
+}
+
+// Request logging (desenvolvimento) - fallback para console se não usar Pino
 if (process.env.NODE_ENV !== "production") {
   app.use((req, _res, next) => {
     console.log(`${new Date().toISOString()} ${req.method} ${req.path}`);
@@ -66,6 +76,9 @@ app.get("/health", async (_req, res) => {
   await prisma.$queryRaw`SELECT 1`;
   res.json({ status: "ok", db: "up" });
 });
+
+// Métricas Prometheus (público para scraping)
+app.get("/metrics", metricsEndpoint);
 
 // Rotas de autenticação (rate limiting estrito)
 app.use("/auth", authRateLimiter, authRoutes);
@@ -208,5 +221,6 @@ if (process.env.NODE_ENV !== "test" && import.meta.url === `file://${process.arg
     console.log(`Documentation (Swagger UI): http://localhost:${port}/docs`);
     console.log(`OpenAPI JSON: http://localhost:${port}/docs/json`);
     console.log(`OpenAPI YAML: http://localhost:${port}/docs.yaml`);
+    console.log(`Metrics (Prometheus): http://localhost:${port}/metrics`);
   });
 }
