@@ -138,6 +138,13 @@ const roles = [
     canCreateClassGroups: true,
     canCreateActivities: true,
   },
+  {
+    code: RoleCode.SUPER_ADMIN,
+    description: "Administração global (Guru's Company)",
+    canManageUsers: true,
+    canCreateClassGroups: true,
+    canCreateActivities: true,
+  },
 ] satisfies Prisma.RoleCreateInput[];
 
 const usuarios = [
