@@ -465,6 +465,61 @@ async function buscarMatricula(userEmail: string, classCode: string) {
 }
 
 // ============================================================
+// CONTA MESTRA (GURU'S COMPANY)
+// ============================================================
+
+/**
+ * Provisiona a Conta Mestra (`admin@ge.com`).
+ *
+ * A senha NÃO fica no código: vem de `MASTER_ADMIN_PASSWORD`. Sem essa
+ * variável a conta não é criada e o seed apenas avisa — assim nenhum
+ * credencial padrão é distribuído junto com o repositório.
+ */
+async function provisionarContaMestra() {
+  const email = process.env.MASTER_ADMIN_EMAIL ?? "admin@ge.com";
+  const senha = process.env.MASTER_ADMIN_PASSWORD;
+
+  if (!senha) {
+    console.log(
+      `Conta Mestra não provisionada: defina MASTER_ADMIN_PASSWORD para criar ${email}.`,
+    );
+    return;
+  }
+
+  const roleSuperAdmin = await prisma.role.findUniqueOrThrow({
+    where: { code: RoleCode.SUPER_ADMIN },
+  });
+
+  const senhaHash = await hashPassword(senha);
+
+  const master = await prisma.user.upsert({
+    where: { email },
+    update: {
+      isMasterAdmin: true,
+      isActive: true,
+      passwordHash: senhaHash,
+    },
+    create: {
+      name: process.env.MASTER_ADMIN_NAME ?? "Guru's Company",
+      email,
+      cpf: process.env.MASTER_ADMIN_CPF ?? "00000000000",
+      phone: process.env.MASTER_ADMIN_PHONE ?? "0000000000",
+      passwordHash: senhaHash,
+      isMasterAdmin: true,
+      isActive: true,
+    },
+  });
+
+  await prisma.userRole.upsert({
+    where: { userId_roleId: { userId: master.id, roleId: roleSuperAdmin.id } },
+    update: {},
+    create: { userId: master.id, roleId: roleSuperAdmin.id },
+  });
+
+  console.log(`Conta Mestra provisionada: ${email}`);
+}
+
+// ============================================================
 // EXECUÇÃO
 // ============================================================
 
@@ -1914,6 +1969,9 @@ async function main() {
   }
 
   await seedOrganizacoesEProjetos();
+
+  // 25. Conta Mestra da Guru's Company (senha via MASTER_ADMIN_PASSWORD).
+  await provisionarContaMestra();
 
   console.log("Seed concluído com sucesso!");
 }
