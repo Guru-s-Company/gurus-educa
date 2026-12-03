@@ -17,6 +17,14 @@
   color: #fff;
 }
 
+.dark .lesson-hero__main {
+  color: var(--main-foreground);
+}
+
+.dark .lesson-hero__badge--live {
+  color: var(--main-foreground);
+}
+
 .lesson-hero__top {
   display: flex;
   flex-wrap: wrap;
@@ -32,7 +40,7 @@
   border: 2px solid var(--color-border);
   border-radius: 999px;
   font-size: 0.72rem;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -97,7 +105,7 @@
   border-radius: 50%;
   color: var(--color-foreground);
   font-size: 0.7rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .lesson-hero__member + .lesson-hero__member {
@@ -126,7 +134,7 @@
   padding: 0 1.1rem;
   font: inherit;
   font-size: 0.88rem;
-  font-weight: 900;
+  font-weight: 700;
   text-decoration: none;
   border: 2px solid var(--color-border);
   border-radius: 999px;

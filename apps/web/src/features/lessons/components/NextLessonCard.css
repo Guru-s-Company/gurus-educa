@@ -18,7 +18,7 @@
   .next-lesson-card__eyebrow {
     color: var(--roxo-forte);
     font-size: 0.68rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
@@ -82,7 +82,7 @@
     padding: 0 1.1rem;
     font: inherit;
     font-size: 0.88rem;
-    font-weight: 900;
+    font-weight: 700;
     text-decoration: none;
     color: var(--color-foreground);
     border: 2px solid var(--color-border);

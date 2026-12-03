@@ -37,14 +37,14 @@
       margin: 0.2rem 0 0;
       font-size: clamp(1.4rem, 3vw, 1.8rem);
       line-height: 1.15;
-      font-weight: 800;
+      font-weight: 700;
     }
   }
 
   .lesson-details__eyebrow {
     color: var(--roxo-forte);
     font-size: 0.68rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
@@ -99,7 +99,7 @@
       margin: 0;
       color: var(--texto-auxiliar);
       font-size: 0.78rem;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
@@ -159,7 +159,7 @@
     padding: 0.6rem 1.1rem;
     font: inherit;
     font-size: 0.88rem;
-    font-weight: 900;
+    font-weight: 700;
     text-decoration: none;
     border: 2px solid var(--color-border);
     border-radius: 999px;

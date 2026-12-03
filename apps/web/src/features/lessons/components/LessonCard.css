@@ -53,7 +53,7 @@
     gap: 0.3rem;
     color: var(--texto-auxiliar);
     font-size: 0.82rem;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .lesson-card__title {
@@ -104,7 +104,7 @@
   .lesson-card__date {
     color: var(--texto-auxiliar);
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .lesson-card__room-link {
@@ -113,7 +113,7 @@
     gap: 0.3rem;
     color: var(--verde-forte);
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
     text-decoration: none;
 
     &:hover {
@@ -135,7 +135,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.8rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     transition:
       background-color var(--duration-fast) var(--easing-standard),
