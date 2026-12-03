@@ -10,11 +10,13 @@
     "test:watch": "vitest",
     "test:auth": "node tests/auth.test.mjs",
     "test:phase2": "node tests/phase2.test.mjs",
-    "test:all": "npm run test:auth && npm run test:phase2",
+    "test:phase3": "node tests/phase3.test.mjs",
+    "test:phase4": "node tests/phase4.test.mjs",
+    "test:phase5": "node tests/phase5.test.mjs",
+    "test:admin": "node tests/admin.test.mjs",
+    "test:all": "npm run test:auth && npm run test:phase2 && npm run test:phase3 && npm run test:phase4 && npm run test:phase5 && npm run test:admin",
     "typecheck": "tsc -p tsconfig.json",
     "db:generate": "prisma generate",
-    "db:local": "node scripts/dev-db.mjs",
-    "db:roles": "tsx scripts/dev-roles.ts",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio"
@@ -40,8 +42,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1",
-    "@electric-sql/pglite-socket": "^0.3.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
