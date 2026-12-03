@@ -4,6 +4,7 @@ import RegisterForm from "../../../app/components/ui/Form/RegisterForm";
 import { useAuth } from "../../../app/providers/AuthContext";
 import AuthCard from "../components/AuthCard/AuthCard";
 import { mapApiFieldErrors } from "../utils/authValidation";
+import registerMascot from "../../../app/assets/images/macaco_vetorizado 1.svg";
 import "./RegisterPage.css";
 
 export default function RegisterPage() {
@@ -30,6 +31,7 @@ export default function RegisterPage() {
       <AuthCard
         variant="register"
         mascotSide="left"
+        mascot={<img className="auth-card__mascot-image" src={registerMascot} alt="" />}
         footer={
           <>
             <Link to="/login">Já tenho uma conta</Link>

@@ -1,6 +1,5 @@
 .auth-card {
   --auth-card-accent: var(--roxo-forte);
-  --auth-card-accent-suave: var(--roxo-suave);
 
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -16,11 +15,10 @@
 
   &.auth-card--register {
     --auth-card-accent: var(--verde-forte);
-    --auth-card-accent-suave: var(--verde-suave);
   }
 
   &.auth-card--mascot-left {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
 
     .auth-card__panel {
       order: 2;
@@ -28,6 +26,14 @@
 
     .auth-card__mascot {
       order: 1;
+    }
+  }
+
+  &.auth-card--without-mascot {
+    grid-template-columns: minmax(0, 1fr);
+
+    .auth-card__panel {
+      order: initial;
     }
   }
 
@@ -40,7 +46,6 @@
     /* Âncora da camada de transição de etapas do cadastro, que cobre o card
        inteiro (cabeçalho, conteúdo e rodapé). */
     position: relative;
-    overflow: hidden;
 
     background-color: var(--apoio);
     border: 3px solid var(--border);
@@ -93,45 +98,34 @@
     }
   }
 
-  /* Espaço reservado para o mascote: recebe o SVG quando existir.
-     Enquanto não existe, mostra um placeholder; o card divide a tela com esta coluna. */
+  /* Espaço transparente para a ilustração, sem competir com o formulário. */
   .auth-card__mascot {
     display: grid;
     place-items: center;
     min-height: 22rem;
-    padding: var(--spacing-xl);
-
-    background-color: var(--secondary-background);
-    background-image: radial-gradient(
-      var(--auth-card-accent-suave) 2px,
-      transparent 2px
-    );
-    background-size: 18px 18px;
-    background-position: center;
-    border: 3px dashed var(--borda-forte);
-    border-radius: 20px;
+    padding: var(--spacing-md);
   }
 
-  .auth-card__mascot-placeholder {
-    display: grid;
-    justify-items: center;
-    gap: 0.25rem;
-    text-align: center;
-    color: var(--texto-auxiliar);
-  }
-
-  .auth-card__mascot-placeholder-title {
-    font-weight: 700;
-    color: var(--texto-secundario);
-  }
-
-  .auth-card__mascot-placeholder-hint {
-    font-size: 0.85rem;
+  .auth-card__mascot-image {
+    display: block;
+    width: min(100%, 30rem);
+    max-height: 32rem;
+    object-fit: contain;
+    filter: drop-shadow(0.5rem 0.6rem 0 rgb(35 24 58 / 18%));
+    scale: 1.5;
   }
 
   @media (max-width: 60rem) {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-lg);
+
+    &.auth-card--mascot-left {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &.auth-card--without-mascot .auth-card__panel {
+      order: initial;
+    }
 
     &.auth-card--mascot-left .auth-card__panel,
     &.auth-card--mascot-left .auth-card__mascot {
@@ -140,7 +134,23 @@
 
     /* Em telas estreitas o mascote fica abaixo do formulário. */
     .auth-card__mascot {
-      min-height: 8rem;
+      min-height: 12rem;
+      padding: 0;
     }
+
+    .auth-card__mascot-image {
+      width: min(100%, 16rem);
+      max-height: 16rem;
+    }
+  }
+}
+
+@media (max-width: 32rem) {
+  .auth-card .auth-card__mascot {
+    display: none;
+  }
+
+  .auth-card--register .auth-card__panel {
+    min-height: 42.25rem;
   }
 }

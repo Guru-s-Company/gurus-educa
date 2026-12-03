@@ -6,6 +6,7 @@ import PasswordField from "../../../app/components/ui/Field/PasswordField";
 import { useAuth } from "../../../app/providers/AuthContext";
 import AuthCard from "../components/AuthCard/AuthCard";
 import { mapApiFieldErrors, validateLoginForm } from "../utils/authValidation";
+import loginMascot from "../../../app/assets/images/macaco_laptop_vetorizado 3.svg";
 import "./LoginPage.css";
 
 export default function LoginPage() {
@@ -43,6 +44,7 @@ export default function LoginPage() {
         mascotSide="right"
         eyebrow="Bem-vindo de volta"
         title="Entrar"
+        mascot={<img className="auth-card__mascot-image" src={loginMascot} alt="" />}
         footer={
           <>
             <Link to="/cadastro">Ainda não tenho uma conta</Link>

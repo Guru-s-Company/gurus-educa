@@ -76,6 +76,17 @@
   }
 }
 
+.register-form__education-select {
+  .select-field__menu {
+    top: calc(100% + 0.5rem);
+    width: 100%;
+  }
+
+  .select-field__option > span {
+    white-space: nowrap;
+  }
+}
+
 .register-form__password-tooltip {
   /* O gatilho fica na borda direita do campo: alinhar o tooltip à direita
      evita que ele ultrapasse o cartão. */
@@ -141,7 +152,12 @@
 }
 
 .register-form__previous {
-  width: 9%;
+  display: grid;
+  flex: 0 0 3.25rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  place-items: center;
   border-radius: 50%;
 }
 

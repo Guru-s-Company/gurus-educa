@@ -426,6 +426,7 @@ function RegisterForm({ onSubmit, isSubmitting = false, fieldErrors = {} }) {
 
                         <div className="register-form__field">
                             <SelectField
+                                className="register-form__education-select"
                                 label={REGISTER_FORM_TEXTS.EDUCATION_LABEL}
                                 name="education"
                                 options={REGISTER_FORM_TEXTS.EDUCATION_OPTIONS}
@@ -449,7 +450,7 @@ function RegisterForm({ onSubmit, isSubmitting = false, fieldErrors = {} }) {
                             disabled={isBusy}
                             aria-label={REGISTER_FORM_TEXTS.BACK_BUTTON_LABEL}
                         >
-                            <span className="visually-hidden">{REGISTER_FORM_TEXTS.BACK_BUTTON_LABEL}</span>
+                            <span className="sr-only">{REGISTER_FORM_TEXTS.BACK_BUTTON_LABEL}</span>
                             <span aria-hidden="true">V</span>
                         </ActionButton>
                     )}

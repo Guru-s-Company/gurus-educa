@@ -16,15 +16,15 @@ describe("AuthCard", () => {
     expect(screen.getByRole("link", { name: "Criar conta" })).toBeInTheDocument();
   });
 
-  it("mostra placeholder quando o mascote ainda não existe", () => {
-    render(
+  it("não renderiza placeholder quando não há mascote", () => {
+    const { container } = render(
       <AuthCard title="Entrar">
         <p>Formulário</p>
       </AuthCard>,
     );
 
-    expect(screen.getByText("Mascote do projeto")).toBeInTheDocument();
-    expect(screen.getByText("SVG em breve")).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="mascote"]')).not.toBeInTheDocument();
+    expect(container.querySelector(".auth-card")).toHaveClass("auth-card--without-mascot");
   });
 
   it("renderiza o mascote quando fornecido", () => {

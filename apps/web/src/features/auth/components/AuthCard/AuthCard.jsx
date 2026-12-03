@@ -6,8 +6,8 @@ import { cn } from "../../../../lib/helpers";
  * @property {string} [eyebrow] - Texto curto acima do título.
  * @property {string} [title] - Título principal da view.
  * @property {"login" | "register"} [variant="login"] - Define o acento visual da view.
- * @property {"left" | "right"} [mascotSide="right"] - Lado do espaço reservado para o mascote.
- * @property {React.ReactNode} [mascot] - SVG/ilustração do mascote (futuro).
+ * @property {"left" | "right"} [mascotSide="right"] - Lado do mascote.
+ * @property {React.ReactNode} [mascot] - Ilustração do mascote.
  * @property {React.ReactNode} children - Conteúdo do formulário.
  * @property {React.ReactNode} [footer] - Conteúdo abaixo do formulário.
  * @property {string} [className] - Classes adicionais no contêiner.
@@ -33,6 +33,7 @@ export default function AuthCard({
     "auth-card",
     `auth-card--${variant}`,
     `auth-card--mascot-${mascotSide}`,
+    !mascot && "auth-card--without-mascot",
     className,
   );
 
@@ -53,22 +54,11 @@ export default function AuthCard({
         {footer && <footer className="auth-card__footer">{footer}</footer>}
       </div>
 
-      {/*
-        Espaço reservado para a ilustração do mascote.
-        Quando o SVG existir, basta passá-lo pela prop `mascot`.
-      */}
-      <div className="auth-card__mascot" aria-hidden="true" data-slot="mascote">
-        {mascot ?? (
-          <span className="auth-card__mascot-placeholder">
-            <span className="auth-card__mascot-placeholder-title">
-              Mascote do projeto
-            </span>
-            <span className="auth-card__mascot-placeholder-hint">
-              SVG em breve
-            </span>
-          </span>
-        )}
-      </div>
+      {mascot && (
+        <div className="auth-card__mascot" aria-hidden="true" data-slot="mascote">
+          {mascot}
+        </div>
+      )}
     </section>
   );
 }

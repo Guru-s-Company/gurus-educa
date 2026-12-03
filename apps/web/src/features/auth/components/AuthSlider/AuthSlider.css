@@ -3,7 +3,8 @@
    A view que sai permanece visível durante o arraste e some só ao sair da
    tela. */
 .auth-slider {
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   min-height: 100dvh;
 }
 
