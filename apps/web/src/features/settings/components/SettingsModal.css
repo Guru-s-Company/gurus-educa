@@ -43,7 +43,7 @@
       margin-top: 0.2rem;
       font-size: clamp(1.35rem, 2.4vw, 1.75rem);
       line-height: 1.15;
-      font-weight: 800;
+      font-weight: 700;
     }
 
     p {
@@ -56,7 +56,7 @@
   .settings-modal__eyebrow {
     color: var(--color-roxo-forte);
     font-size: 0.68rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.14em;
   }
 
@@ -130,7 +130,7 @@
     border-radius: 0.85rem;
     font: inherit;
     font-size: 0.92rem;
-    font-weight: 900;
+    font-weight: 700;
     text-align: left;
     cursor: pointer;
     transition:
@@ -198,7 +198,7 @@
 
     h3 {
       font-size: 1.02rem;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     p {
@@ -316,7 +316,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.82rem;
-    font-weight: 900;
+    font-weight: 700;
     cursor: pointer;
     transition:
       background-color var(--duration-fast) var(--easing-standard),
@@ -370,7 +370,7 @@
     border-radius: 1rem;
     box-shadow: 4px 4px 0 var(--color-border);
     font-size: 1.2rem;
-    font-weight: 900;
+    font-weight: 700;
   }
 
   .settings-modal__identity-copy {
@@ -381,7 +381,7 @@
       overflow: hidden;
       margin: 0;
       font-size: 1.12rem;
-      font-weight: 900;
+      font-weight: 700;
       text-overflow: ellipsis;
     }
   }
@@ -411,7 +411,7 @@
     border: 1.5px solid var(--color-border);
     border-radius: 999px;
     font-size: 0.7rem;
-    font-weight: 900;
+    font-weight: 700;
   }
 
   .settings-modal__metadata {
@@ -462,7 +462,7 @@
     p {
       margin: 0;
       font-size: 0.86rem;
-      font-weight: 900;
+      font-weight: 700;
     }
   }
 
@@ -475,7 +475,7 @@
     border: 2px solid currentColor;
     border-radius: 0.7rem;
     font-size: 0.82rem;
-    font-weight: 800;
+    font-weight: 700;
 
     svg {
       flex: 0 0 auto;
@@ -518,7 +518,7 @@
     box-shadow: 3px 3px 0 var(--color-border);
     font: inherit;
     font-size: 0.82rem;
-    font-weight: 900;
+    font-weight: 700;
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--easing-spring),
@@ -668,7 +668,7 @@
       margin-top: 0.2rem;
       font-size: clamp(1.35rem, 2.4vw, 1.75rem);
       line-height: 1.15;
-      font-weight: 800;
+      font-weight: 700;
     }
 
     p {
@@ -681,7 +681,7 @@
   .settings-modal__eyebrow {
     color: var(--color-roxo-forte);
     font-size: 0.68rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.14em;
   }
 
@@ -755,7 +755,7 @@
     border-radius: 0.85rem;
     font: inherit;
     font-size: 0.92rem;
-    font-weight: 900;
+    font-weight: 700;
     text-align: left;
     cursor: pointer;
     transition:
@@ -823,7 +823,7 @@
 
     h3 {
       font-size: 1.02rem;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     p {
@@ -941,7 +941,7 @@
     border-radius: 999px;
     font: inherit;
     font-size: 0.82rem;
-    font-weight: 900;
+    font-weight: 700;
     cursor: pointer;
     transition:
       background-color var(--duration-fast) var(--easing-standard),
@@ -995,7 +995,7 @@
     border-radius: 1rem;
     box-shadow: 4px 4px 0 var(--color-border);
     font-size: 1.2rem;
-    font-weight: 900;
+    font-weight: 700;
   }
 
   .settings-modal__identity-copy {
@@ -1006,7 +1006,7 @@
       overflow: hidden;
       margin: 0;
       font-size: 1.12rem;
-      font-weight: 900;
+      font-weight: 700;
       text-overflow: ellipsis;
     }
   }
@@ -1036,7 +1036,7 @@
     border: 1.5px solid var(--color-border);
     border-radius: 999px;
     font-size: 0.7rem;
-    font-weight: 900;
+    font-weight: 700;
   }
 
   .settings-modal__metadata {
@@ -1087,7 +1087,7 @@
     p {
       margin: 0;
       font-size: 0.86rem;
-      font-weight: 900;
+      font-weight: 700;
     }
   }
 
@@ -1100,7 +1100,7 @@
     border: 2px solid currentColor;
     border-radius: 0.7rem;
     font-size: 0.82rem;
-    font-weight: 800;
+    font-weight: 700;
 
     svg {
       flex: 0 0 auto;
@@ -1143,7 +1143,7 @@
     box-shadow: 3px 3px 0 var(--color-border);
     font: inherit;
     font-size: 0.82rem;
-    font-weight: 900;
+    font-weight: 700;
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--easing-spring),
@@ -1339,6 +1339,20 @@
 
   .settings-modal__spinner {
     animation-duration: 2s;
+  }
+}
+
+@media (max-width: 720px) {
+  .settings-modal .settings-modal__footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.8rem 1rem;
+    text-align: center;
+  }
+
+  .settings-modal .settings-modal__footer .settings-modal__button {
+    width: 100%;
+    white-space: nowrap;
   }
 }
 

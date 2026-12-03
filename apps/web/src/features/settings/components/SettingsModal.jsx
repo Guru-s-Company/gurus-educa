@@ -18,6 +18,7 @@ import {
   Sun,
   UserRound,
   X,
+  LayoutDashboard,
 } from "lucide-react";
 import InputField from "../../../app/components/ui/Field/InputField";
 import { useAuth } from "../../../app/providers/AuthContext";
@@ -26,12 +27,14 @@ import { SETTINGS_DEFAULTS } from "../services/settingsService";
 import { useSettings } from "../hooks/useSettings";
 import "./SettingsModal.css";
 
-const SECTIONS = [
+const BASE_SECTIONS = [
   { id: "appearance", label: "Aparência", icon: Settings },
   { id: "notifications", label: "Notificações", icon: Bell },
   { id: "study", label: "Estudo", icon: Clock },
   { id: "account", label: "Conta", icon: UserRound },
 ];
+
+const ADMIN_SECTION = { id: "administration", label: "Administração", icon: LayoutDashboard };
 
 const SUCCESS_MESSAGES = {
   notifications: "Preferências de notificação atualizadas.",
@@ -42,7 +45,10 @@ const ROLE_LABELS = {
   STUDENT: "Estudante",
   TEACHER: "Professor",
   ADMIN: "Administrador",
+  SUPER_ADMIN: "Administrador global",
 };
+
+const ADMIN_ROLES = ["ADMIN", "SUPER_ADMIN"];
 
 const MIN_DAILY_GOAL_MINUTES = 5;
 const MAX_DAILY_GOAL_MINUTES = 480;
@@ -101,6 +107,13 @@ export default function SettingsModal({ onClose, onOpenProfile }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const isBusy = Boolean(savingSection) || isLoggingOut;
+
+  // A seção de Administração só aparece para contas autorizadas.
+  const isAdmin = (user?.roles || []).some((role) => ADMIN_ROLES.includes(role));
+  const sections = useMemo(
+    () => (isAdmin ? [...BASE_SECTIONS, ADMIN_SECTION] : BASE_SECTIONS),
+    [isAdmin],
+  );
 
   const draft = useMemo(
     () => ({
@@ -165,10 +178,10 @@ export default function SettingsModal({ onClose, onOpenProfile }) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
 
     event.preventDefault();
-    const currentIndex = SECTIONS.findIndex((section) => section.id === activeSection);
+    const currentIndex = sections.findIndex((section) => section.id === activeSection);
     const direction = event.key === "ArrowDown" ? 1 : -1;
-    const nextIndex = (currentIndex + direction + SECTIONS.length) % SECTIONS.length;
-    const nextSection = SECTIONS[nextIndex];
+    const nextIndex = (currentIndex + direction + sections.length) % sections.length;
+    const nextSection = sections[nextIndex];
 
     setActiveSection(nextSection.id);
     document.getElementById(`settings-tab-${nextSection.id}`)?.focus();
@@ -362,7 +375,7 @@ export default function SettingsModal({ onClose, onOpenProfile }) {
           <div className="settings-modal__body">
             <nav className="settings-modal__nav" aria-label="Seções de configurações">
               <div role="tablist" aria-label="Configurações" onKeyDown={handleTabKeyDown}>
-                {SECTIONS.map((section) => {
+                {sections.map((section) => {
                   const Icon = section.icon;
                   const isActive = activeSection === section.id;
 
@@ -598,6 +611,62 @@ export default function SettingsModal({ onClose, onOpenProfile }) {
 
                     {renderFeedback("study")}
                     {renderSectionActions("study")}
+                  </div>
+                </div>
+              )}
+
+              {activeSection === "administration" && (
+                <div
+                  id="settings-panel-administration"
+                  role="tabpanel"
+                  aria-labelledby="settings-tab-administration"
+                  className="settings-modal__panel"
+                >
+                  <div className="settings-modal__card">
+                    <div className="settings-modal__card-header">
+                      <h3>Administração da plataforma</h3>
+                      <p>
+                        Acesso exclusivo da Guru&apos;s Company para gerenciar usuários e
+                        Comunidades do Guru&apos;s Educa.
+                      </p>
+                    </div>
+
+                    <div className="settings-modal__identity">
+                      <div className="settings-modal__avatar" aria-hidden="true">
+                        <ShieldCheck size={26} />
+                      </div>
+
+                      <div className="settings-modal__identity-copy">
+                        <h3>
+                          {user?.isMasterAdmin
+                            ? "Conta Mestra"
+                            : "Operador administrativo"}
+                        </h3>
+                        <span className="settings-modal__email">
+                          <Mail size={15} aria-hidden="true" />
+                          {user?.email || "Sessão local sem autenticação ativa"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="settings-modal__actions settings-modal__actions--start">
+                      <button
+                        type="button"
+                        className="settings-modal__button settings-modal__button--primary"
+                        onClick={() => {
+                          onClose();
+                          navigate("/admin");
+                        }}
+                        disabled={isBusy}
+                      >
+                        <LayoutDashboard size={16} aria-hidden="true" />
+                        Abrir painel administrativo
+                      </button>
+                    </div>
+
+                    <p className="settings-modal__footer-hint">
+                      O painel administrativo é acessível em computadores, notebooks e tablets.
+                    </p>
                   </div>
                 </div>
               )}
