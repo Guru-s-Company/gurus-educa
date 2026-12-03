@@ -29,6 +29,7 @@ async function toPublicUser(user: {
   education: string | null;
   avatar: string | null;
   banner: string | null;
+  isMasterAdmin: boolean;
   userRoles: { role: { code: string } }[];
 }) {
   return {
@@ -39,6 +40,7 @@ async function toPublicUser(user: {
     avatar: user.avatar ? await generateDownloadPresignedUrl(user.avatar) : null,
     banner: user.banner ? await generateDownloadPresignedUrl(user.banner) : null,
     roles: user.userRoles.map((ur) => ur.role.code),
+    isMasterAdmin: user.isMasterAdmin,
   };
 }
 

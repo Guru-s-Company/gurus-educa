@@ -1,3 +1,4 @@
+import { Prisma } from "../../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
 /**
@@ -22,7 +23,7 @@ export class AdminAuditService {
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId ?? null,
-        ...(entry.metadata ? { metadata: entry.metadata } : {}),
+        ...(entry.metadata ? { metadata: entry.metadata as Prisma.InputJsonValue } : {}),
       },
     });
   }

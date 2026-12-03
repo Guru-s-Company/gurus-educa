@@ -50,6 +50,7 @@ export interface AuthResult {
     avatar: string | null;
     banner: string | null;
     roles: string[];
+    isMasterAdmin: boolean;
   };
   accessToken: string;
   refreshToken: string;
@@ -137,6 +138,7 @@ export class AuthService {
         avatar: result.user.avatar ? await generateDownloadPresignedUrl(result.user.avatar) : null,
         banner: result.user.banner ? await generateDownloadPresignedUrl(result.user.banner) : null,
         roles: result.user.userRoles.map((ur) => ur.role.code),
+        isMasterAdmin: result.user.isMasterAdmin,
       },
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
@@ -194,6 +196,7 @@ export class AuthService {
         avatar: user.avatar ? await generateDownloadPresignedUrl(user.avatar) : null,
         banner: user.banner ? await generateDownloadPresignedUrl(user.banner) : null,
         roles: user.userRoles.map((ur) => ur.role.code),
+        isMasterAdmin: user.isMasterAdmin,
       },
       accessToken,
       refreshToken,
