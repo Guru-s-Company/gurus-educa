@@ -88,7 +88,6 @@ export interface AdminProjectListItem {
   _count: {
     members: number;
     versions: number;
-    files: number;
     tasks: number;
   };
 }
@@ -583,7 +582,6 @@ export class AdminService {
             select: {
               members: { where: { status: "ACTIVE" } },
               versions: true,
-              files: true,
               tasks: true,
             },
           },
@@ -646,7 +644,6 @@ export class AdminService {
           select: {
             members: { where: { status: "ACTIVE" } },
             versions: true,
-            files: true,
             tasks: true,
           },
         },

@@ -25,7 +25,7 @@ export class AdminController {
    */
   async listUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const query = req.query as unknown as ListAdminUsersQuery;
+      const query = req.validatedQuery as ListAdminUsersQuery;
       const result = await adminService.listUsers(query);
       res.json(result);
     } catch (err) {
@@ -41,7 +41,7 @@ export class AdminController {
    */
   async getUserDetail(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const userId = Number(req.params.id);
+      const userId = (req.validatedParams as { id: number }).id;
       const result = await adminService.getUserDetail(userId);
       res.json(result);
     } catch (err) {
@@ -67,8 +67,8 @@ export class AdminController {
         return;
       }
       const adminUserId = Number(req.user.sub);
-      const userId = Number(req.params.id);
-      const data = req.body as UpdateAdminUserInput;
+      const userId = (req.validatedParams as { id: number }).id;
+      const data = req.validatedBody as UpdateAdminUserInput;
       const result = await adminService.updateUser(adminUserId, userId, data);
       res.json(result);
     } catch (err) {
@@ -98,8 +98,8 @@ export class AdminController {
         return;
       }
       const adminUserId = Number(req.user.sub);
-      const userId = Number(req.params.id);
-      const data = req.body as UpdateUserRolesInput;
+      const userId = (req.validatedParams as { id: number }).id;
+      const data = req.validatedBody as UpdateUserRolesInput;
       const result = await adminService.updateUserRoles(adminUserId, userId, data);
       res.json(result);
     } catch (err) {
@@ -129,8 +129,8 @@ export class AdminController {
         return;
       }
       const adminUserId = Number(req.user.sub);
-      const userId = Number(req.params.id);
-      const { isActive } = req.body as { isActive: boolean };
+      const userId = (req.validatedParams as { id: number }).id;
+      const { isActive } = req.validatedBody as { isActive: boolean };
       const result = await adminService.toggleUserActive(adminUserId, userId, isActive);
       res.json(result);
     } catch (err) {
@@ -158,7 +158,7 @@ export class AdminController {
    */
   async listOrganizations(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const query = req.query as unknown as ListAdminOrganizationsQuery;
+      const query = req.validatedQuery as ListAdminOrganizationsQuery;
       const result = await adminService.listOrganizations(query);
       res.json(result);
     } catch (err) {
@@ -175,8 +175,8 @@ export class AdminController {
    */
   async updateOrganization(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const orgId = Number(req.params.id);
-      const data = req.body as UpdateAdminOrganizationInput;
+      const orgId = (req.validatedParams as { id: number }).id;
+      const data = req.validatedBody as UpdateAdminOrganizationInput;
       const result = await adminService.updateOrganization(orgId, data);
       res.json(result);
     } catch (err) {
@@ -200,7 +200,7 @@ export class AdminController {
    */
   async listProjects(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const query = req.query as unknown as ListAdminProjectsQuery;
+      const query = req.validatedQuery as ListAdminProjectsQuery;
       const result = await adminService.listProjects(query);
       res.json(result);
     } catch (err) {
@@ -217,8 +217,8 @@ export class AdminController {
    */
   async updateProject(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const projectId = Number(req.params.id);
-      const data = req.body as UpdateAdminProjectInput;
+      const projectId = (req.validatedParams as { id: number }).id;
+      const data = req.validatedBody as UpdateAdminProjectInput;
       const result = await adminService.updateProject(projectId, data);
       res.json(result);
     } catch (err) {
@@ -242,7 +242,7 @@ export class AdminController {
    */
   async getStats(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const query = req.query as unknown as AdminStatsQuery;
+      const query = req.validatedQuery as AdminStatsQuery;
       const result = await adminService.getStats(query);
       res.json(result);
     } catch (err) {
