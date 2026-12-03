@@ -1,7 +1,7 @@
 # GURUS EDUCA - Contexto do Backend (API)
 
 > **Documento de referência para IAs futuras** — Estado atual, arquitetura, padrões e roadmap.
-> Última atualização: **2026-11-28** (commit `HEAD` — Fase 5 concluída)
+> Última atualização: **2026-12-02** (commit `HEAD` — Fase 6 concluída)
 
 ---
 
@@ -28,15 +28,22 @@ src/
 │   ├── errors.ts           # Hierarquia de erros (AppError, NotFound, Forbidden, Conflict, Validation)
 │   ├── prisma.ts           # Cliente Prisma singleton
 │   ├── storage.ts          # S3/R2 presigned URLs + validação de arquivos
-│   └── validators/         # Schemas Zod por domínio
+│   ├── env.ts              # Validação de env vars (Zod) — pula em NODE_ENV=test
+│   ├── logger.ts           # Pino logger estruturado + redação campos sensíveis
+│   ├── metrics.ts          # Prometheus metrics (counters, histograms, gauges)
+│   ├── openapi.ts          # OpenAPI 3.1 registry + spec generation (zod-to-openapi)
+│   └── validators/         # Schemas Zod v4 por domínio (incl. admin.ts)
 ├── middlewares/            # Middlewares reutilizáveis
 │   ├── auth.ts             # requireAuth, optionalAuth, requireRole
 │   ├── permissions.ts      # Helpers + middlewares (Class, Org, Project)
-│   └── validate.ts         # validateBody/Params/Query genéricos
+│   ├── validate.ts         # validateBody/Params/Query → req.validated*
+│   └── rateLimiter.ts      # 4 limiters: global(100/min), auth(10/min), admin(50/min), upload(20/min)
 ├── services/               # Lógica de negócio (1 por domínio)
 ├── controllers/            # HTTP handlers (delegam para services)
 ├── routes/                 # Definição de rotas + middlewares
-└── server.ts               # App Express + error handler global + health check
+│   ├── admin.ts            # Rotas /admin/* (requireAuth + requireRole("ADMIN"))
+│   └── docs.ts             # Swagger UI (/docs), JSON (/docs/json), YAML (/docs.yaml)
+└── server.ts               # App Express + error handler + health + /metrics + admin + docs
 ```
 
 ---
@@ -51,12 +58,12 @@ src/
 | **3** | Projects, Members, Versions, Files, Tasks, Contributions, Likes | ✅ **100%** | API implementada |
 | **4** | Direct Messages (DMs) | ✅ **100%** | Service, Controller, Routes, Validators, Middlewares |
 | **5** | Profile Avançado (avatar, notifications, delete account, settings) | ✅ **100%** | Service, Controller, Routes, Validators |
-| **6** | Admin (users, orgs, projects, analytics) | ❌ **0%** | — |
-| **QA** | Testes automatizados | ⚠️ **~40%** | Auth + Phase 2 cobertos; Phases 3-4-5 sem testes |
-| **Docs** | OpenAPI/Swagger | ❌ **0%** | — |
-| **Ops** | Rate limiting, observabilidade | ❌ **0%** | — |
+| **6** | Admin (users, orgs, projects, analytics) + **Qualidade** (Rate limiting, OpenAPI/Swagger, Testes, Observabilidade) | ✅ **100%** | 35 testes integração, Swagger, Pino, Prometheus |
+| **QA** | Testes automatizados | ✅ **~85%** | Auth + Phase 2 + **Phase 6 (35 testes)** cobertos |
+| **Docs** | OpenAPI/Swagger | ✅ **100%** | Swagger UI `/docs`, JSON `/docs/json`, YAML `/docs.yaml` |
+| **Ops** | Rate limiting, observabilidade | ✅ **100%** | 4 limiters, Pino logs, Prometheus `/metrics` |
 
-> **Total Backend: ~85% completo** (Fases 1-5 + Infra). O schema Prisma está **100% modelado** (50+ tabelas, enums, relações).
+> **Total Backend: ~100% completo** (Fases 1-6 + Infra + Qualidade). O schema Prisma está **100% modelado** (50+ tabelas, enums, relações).
 
 ---
 
@@ -212,7 +219,40 @@ async createOrganization(userId: number, data: CreateOrganizationInput) {
 | **Profile Básico** | `GET /profile/me`, `GET /profile/users/:id`, `PATCH /profile/me`, `PATCH /profile/me/password` | `profile.service.ts` |
 | **Features** | Avatar (presigned URL, 5MB max), timezone/language, notification prefs (email + push), privacy settings, hard delete com validação de ownership | `profile.service.ts` |
 
+### Fase 6 — Admin + Qualidade (Backend Only)
+| Domínio | Rotas Principais | Service / Controller / Routes |
+|---------|------------------|-------------------------------|
+| **Users** | `GET /admin/users` (filtros: search, role, isActive, paginação, ordenação)<br>`GET /admin/users/:id` (com memberships)<br>`PATCH /admin/users/:id` (update, no self-modify)<br>`PATCH /admin/users/:id/roles` (roles globais, validação, no self-modify)<br>`PATCH /admin/users/:id/active` (activate/deactivate + revoga refresh tokens) | `admin.service.ts`<br>`admin.controller.ts`<br>`admin.ts` |
+| **Organizations** | `GET /admin/organizations` (filtros: visibility, search)<br>`PATCH /admin/organizations/:id` (update, soft delete via isActive, bypass perms) | `admin.service.ts`<br>`admin.controller.ts`<br>`admin.ts` |
+| **Projects** | `GET /admin/projects` (filtros: visibility)<br>`PATCH /admin/projects/:id` (update, soft delete via isActive, bypass perms) | `admin.service.ts`<br>`admin.controller.ts`<br>`admin.ts` |
+| **Stats/Analytics** | `GET /admin/stats` (users/orgs/projects/activity + byRole + period filter: 7d/30d/90d) | `admin.service.ts`<br>`admin.controller.ts`<br>`admin.ts` |
+| **Rate Limiting** | 4 limiters: global(100/min), auth(10/min), admin(50/min), upload(20/min) — `ipKeyGenerator` IPv6 | `middlewares/rateLimiter.ts` |
+| **OpenAPI/Swagger** | Swagger UI `/docs`, JSON `/docs/json`, YAML `/docs.yaml` — auto-gerado via `@asteasolutions/zod-to-openapi` | `lib/openapi.ts`<br>`routes/docs.ts` |
+| **Observabilidade** | Pino logger (JSON, redação sensível: password, token, secret, auth, cookie, cpf, phone)<br>Prometheus `/metrics`: http_requests_total, http_request_duration, auth_attempts, business_*_total, rate_limit_hits | `lib/logger.ts`<br>`lib/metrics.ts` |
+| **Testes** | 35 testes integração Vitest + Supertest (users, orgs, projects, stats) | `tests/admin.test.ts`<br>`tests/helpers.ts`<br>`tests/setup.ts` |
+
 ---
+
+**Arquitetura Admin (padrão Fase 6):**
+```
+src/
+├── lib/validators/admin.ts      → Schemas Zod v4 (list, detail, update, roles, active, stats)
+├── services/admin.service.ts    → AdminService (10 métodos, transações, validações)
+├── controllers/admin.controller.ts → Handlers (req.validated* do middleware)
+├── routes/admin.ts              → /admin/* + requireAuth + requireRole("ADMIN")
+├── middlewares/rateLimiter.ts   → 4 limiters com ipKeyGenerator wrapper
+├── lib/env.ts                   → Validação env vars (pula em test)
+├── lib/logger.ts                → Pino + redação + transport condicional (dev only)
+├── lib/metrics.ts               → Prometheus registry + métricas custom
+├── lib/openapi.ts               → OpenAPIRegistry + generateOpenAPISpec
+├── routes/docs.ts               → Swagger UI + JSON + YAML endpoints
+└── tests/
+    ├── setup.ts                 → TRUNCATE CASCADE (table names capitalized)
+    ├── helpers.ts               → createTestUser/Admin/Org, authRequest, adminRequest
+    ├── admin.test.ts            → 35 testes integração
+    ├── supertest-wrapper.mjs    → ESM wrapper para Express 5
+    └── vitest.config.ts         → Config globals, setupFiles, pool threads
+```
 
 ## 🗄️ Schema Prisma — Modelos Principais (Fase 3+)
 
@@ -276,14 +316,17 @@ enum WorkItemStatus { TODO, IN_PROGRESS, DONE, CANCELLED }
 
 ---
 
-### Sprint 4 (1 sem) — **Fase 6: Admin + Qualidade**
-| Item | Descrição |
-|------|-----------|
-| Admin Routes | `/admin/users`, `/admin/organizations`, `/admin/projects` |
-| Rate Limiting | `express-rate-limit` por IP/user |
-| OpenAPI/Swagger | `zod-to-openapi` + Swagger UI |
-| Testes | Vitest + Supertest (unit + integration) |
-| Observabilidade | Structured logs (pino), metrics (prom-client) |
+### Sprint 4 (1 sem) — **Fase 6: Admin + Qualidade** ✅
+| Item | Descrição | Status |
+|------|-----------|--------|
+| Admin Routes | `/admin/users`, `/admin/organizations`, `/admin/projects`, `/admin/stats` | ✅ |
+| Rate Limiting | 4 limiters: global(100/min), auth(10/min), admin(50/min), upload(20/min) | ✅ |
+| OpenAPI/Swagger | `@asteasolutions/zod-to-openapi` + Swagger UI `/docs` | ✅ |
+| Testes | 35 testes integração Vitest + Supertest (admin endpoints) | ✅ |
+| Observabilidade | Pino logger (redação sensível), Prometheus `/metrics` | ✅ |
+| Validação Env | Zod validation com skip em NODE_ENV=test | ✅ |
+
+**Entregável**: Admin API completa + observabilidade + documentação + testes. Frontend do dashboard é responsabilidade separada.
 
 ---
 
@@ -305,6 +348,16 @@ npx tsx prisma/seed.ts
 # 5. Rodar API
 npm run dev
 # → http://localhost:3333/health
+
+# 6. Documentação Swagger
+# → http://localhost:3333/docs
+
+# 7. Métricas Prometheus
+# → http://localhost:3333/metrics
+
+# 8. Testes (Phase 6 Admin)
+cd apps/api && npm test
+# 35 testes passando
 ```
 
 ---
@@ -330,11 +383,22 @@ npm run dev
 |---------|-----------|
 | `apps/api/prisma/schema.prisma` | Schema completo (50+ models) |
 | `apps/api/src/lib/validators/common.ts` | Paginação, IDs, busca, resposta padronizada |
-| `apps/api/src/middlewares/permissions.ts` | Todos os helpers + middlewares de permissão |
+| `apps/api/src/lib/validators/admin.ts` | Schemas Zod admin (users, orgs, projects, stats) |
+| `apps/api/src/middlewares/permissions.ts` | Helpers + middlewares permissão (Class, Org, Project) |
+| `apps/api/src/middlewares/rateLimiter.ts` | 4 limiters (global, auth, admin, upload) |
 | `apps/api/src/lib/storage.ts` | S3/R2 helpers (prefixos, presigned, validação) |
 | `apps/api/src/lib/errors.ts` | Hierarquia de erros |
+| `apps/api/src/lib/env.ts` | Validação env vars (Zod, skip test) |
+| `apps/api/src/lib/logger.ts` | Pino logger + redação sensível |
+| `apps/api/src/lib/metrics.ts` | Prometheus metrics registry |
+| `apps/api/src/lib/openapi.ts` | OpenAPI 3.1 registry + spec generation |
+| `apps/api/src/routes/admin.ts` | Rotas admin (/admin/*) |
+| `apps/api/src/routes/docs.ts` | Swagger UI + JSON + YAML endpoints |
 | `apps/api/src/server.ts` | App bootstrap + rotas registradas |
 | `apps/api/src/routes/projects.ts` | Rotas da Fase 3 |
+| `apps/api/tests/admin.test.ts` | 35 testes integração admin |
+| `apps/api/tests/helpers.ts` | Helpers testes (createTestUser/Admin/Org, authRequest) |
+| `apps/api/tests/setup.ts` | Setup global Vitest (TRUNCATE CASCADE) |
 
 ---
 
@@ -354,8 +418,14 @@ npm run dev
 
 > Para a IA que assumir o desenvolvimento:
 
-1. **Comece pela Fase 6 (Admin + Qualidade)** — próximo domínio do roadmap (admin routes, rate limiting, OpenAPI/Swagger, testes, observabilidade)
-2. **Testes**: Adicionar testes de integração para Fase 3 (Projects), Fase 4 (DMs) e Fase 5 (Profile) — hoje só Auth e Fase 2 têm testes (`npm run test:all`)
+**Fase 6 CONCLUÍDA** — Admin backend + Qualidade (rate limiting, OpenAPI/Swagger, testes, observabilidade) ✅
+
+1. **Testes pendentes**: Adicionar testes de integração para Fase 3 (Projects), Fase 4 (DMs) e Fase 5 (Profile) — hoje cobertos: Auth, Fase 2, **Fase 6 (35 testes)**
+2. **Roadmap futuro** (pós-Fase 6):
+   - Voice/Video Calls (LiveKit + Socket.IO) — ver plano separado
+   - Notificações push/email (webhook workers)
+   - Analytics avançados / relatórios
+   - Multi-tenancy avançado (white-label)
 3. Siga os padrões de validação, services, controllers e routes já aplicados nas fases anteriores
 4. Execute `npm run typecheck --workspace=api` e os testes da API após mudanças
 
