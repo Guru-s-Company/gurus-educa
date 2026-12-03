@@ -13,7 +13,7 @@ const EMPTY_THREAD = {
 export function useConversationMessages(conversationId, accessToken) {
   const [threadState, setThreadState] = useState(EMPTY_THREAD);
   const isCurrentThread = threadState.conversationId === conversationId;
-  const messages = isCurrentThread ? threadState.messages : [];
+  const messages = isCurrentThread ? threadState.messages : EMPTY_THREAD.messages;
   const firstMessageId = messages[0]?.id;
   const status = !conversationId
     ? "idle"
@@ -89,7 +89,7 @@ export function useConversationMessages(conversationId, accessToken) {
 
   const loadOlder = useCallback(async () => {
     const before = firstMessageId;
-    if (!before || !pagination?.hasNext || isLoadingOlder) return;
+    if (!before || !pagination?.hasNext || isLoadingOlder) return false;
     updateThread({ isLoadingOlder: true, error: null });
     try {
       const result = await conversationService.listMessages(conversationId, accessToken, { before });
@@ -98,8 +98,10 @@ export function useConversationMessages(conversationId, accessToken) {
         pagination: result.pagination,
         isLoadingOlder: false,
       }));
+      return result.data.length > 0;
     } catch (requestError) {
       updateThread({ error: requestError, isLoadingOlder: false });
+      return false;
     }
   }, [accessToken, conversationId, firstMessageId, isLoadingOlder, pagination, updateThread]);
 

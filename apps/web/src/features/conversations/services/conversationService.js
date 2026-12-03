@@ -26,6 +26,13 @@ export const conversationService = {
     });
   },
 
+  async createCallToken(conversationId, accessToken) {
+    return apiClient.request(`/conversations/${conversationId}/calls/token`, {
+      method: "POST",
+      accessToken,
+    });
+  },
+
   async listMessages(conversationId, accessToken, options = {}) {
     const params = new URLSearchParams({ limit: "50" });
     if (options.before) params.set("before", String(options.before));

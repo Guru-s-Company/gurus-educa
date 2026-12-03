@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Paperclip, Plus, Search, Send, Trash2 } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Paperclip, Phone, Plus, Search, Send, Trash2, Video } from "lucide-react";
 import Avatar from "../../../app/components/ui/Avatar/Avatar";
 import { useAuth } from "../../../app/providers/AuthContext";
 import { useConversationMessages } from "../hooks/useConversationMessages";
+import { useCallSignaling } from "../hooks/useCallSignaling";
 import { useConversations } from "../hooks/useConversations";
 import { conversationService } from "../services/conversationService";
 import "./ConversationsPage.css";
+
+const CallDialog = lazy(() => import("../components/CallDialog"));
 
 function formatTime(value) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -17,12 +20,23 @@ function formatTime(value) {
 function MessageItem({ message, isOwn, onEdit, onDelete }) {
   const [editing, setEditing] = useState(false);
   const [content, setContent] = useState(message.content || "");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   async function saveEdit(event) {
     event.preventDefault();
     const nextContent = content.trim();
     if (!nextContent) return;
     if (await onEdit(message.id, nextContent)) setEditing(false);
+  }
+
+  async function confirmDelete() {
+    setIsDeleting(true);
+    try {
+      if (await onDelete(message.id)) setConfirmingDelete(false);
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   return (
@@ -68,10 +82,30 @@ function MessageItem({ message, isOwn, onEdit, onDelete }) {
                   <button
                     type="button"
                     aria-label="Excluir mensagem"
-                    onClick={() => onDelete(message.id)}
+                    onClick={() => setConfirmingDelete(true)}
                   >
                     <Trash2 size={14} />
                   </button>
+                  {confirmingDelete && (
+                    <span className="conversation-message__delete-confirmation" role="group" aria-label="Confirmar exclusão da mensagem">
+                      <span>Excluir?</span>
+                      <button
+                        className="conversation-message__delete-confirm"
+                        type="button"
+                        onClick={confirmDelete}
+                        disabled={isDeleting}
+                      >
+                        {isDeleting ? "Excluindo..." : "Confirmar"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingDelete(false)}
+                        disabled={isDeleting}
+                      >
+                        Cancelar
+                      </button>
+                    </span>
+                  )}
                 </>
               )}
             </footer>
@@ -95,9 +129,198 @@ export default function ConversationsPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState(null);
-  const messagesEndRef = useRef(null);
-  const fileInputRef = useRef(null);
+  const [callSession, setCallSession] = useState(null);
+  const callSessionRef = useRef(null);
+  const callAttemptRef = useRef(0);
   const thread = useConversationMessages(selectedConversation?.id, accessToken);
+  const threadMessages = thread.messages;
+  const firstMessageId = threadMessages[0]?.id ?? null;
+  const threadMessageCount = threadMessages.length;
+  const messagesContainerRef = useRef(null);
+  const previousMessagesRef = useRef({
+    conversationId: null,
+    firstMessageId: null,
+    length: 0,
+  });
+  const historyScrollRef = useRef(null);
+  const shouldStickToBottomRef = useRef(true);
+  const fileInputRef = useRef(null);
+  const newConversationTriggerRef = useRef(null);
+  const newConversationDialogRef = useRef(null);
+  const userSearchInputRef = useRef(null);
+  const returnFocusRef = useRef(null);
+  const callSignalingRef = useRef(null);
+  const conversationsRef = useRef(conversations);
+
+  const updateCallSession = useCallback((nextSession) => {
+    callSessionRef.current = nextSession;
+    setCallSession(nextSession);
+  }, []);
+
+  const handleIncomingCall = useCallback((incoming) => {
+    if (callSessionRef.current) {
+      callSignalingRef.current?.decline(incoming.conversationId).catch(setActionError);
+      return;
+    }
+
+    const conversation = conversationsRef.current.find(
+      (item) => item.id === incoming.conversationId,
+    );
+    if (conversation) setSelectedConversation(conversation);
+    updateCallSession({
+      conversationId: incoming.conversationId,
+      callType: incoming.callType,
+      direction: "incoming",
+      phase: "incoming",
+      remoteName: incoming.callerName,
+    });
+  }, [updateCallSession]);
+
+  const handleRemoteCallEvent = useCallback((remoteEvent) => {
+    const activeCall = callSessionRef.current;
+    if (!activeCall || activeCall.conversationId !== remoteEvent.conversationId) return;
+
+    if (remoteEvent.type === "declined") {
+      setActionError(new Error(`${remoteEvent.declinerName} recusou a chamada.`));
+    }
+    callAttemptRef.current += 1;
+    updateCallSession(null);
+  }, [updateCallSession]);
+
+  const callSignaling = useCallSignaling(accessToken, {
+    onIncomingCall: handleIncomingCall,
+    onRemoteCallEvent: handleRemoteCallEvent,
+  });
+  const {
+    connectionError: callConnectionError,
+    decline,
+    end,
+    invite,
+    isConnected: isCallSignalingConnected,
+  } = callSignaling;
+
+  useEffect(() => {
+    callSignalingRef.current = callSignaling;
+  }, [callSignaling]);
+
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
+
+  const handleRemoteJoined = useCallback(() => {
+    const activeCall = callSessionRef.current;
+    if (activeCall && !activeCall.remoteJoined) {
+      updateCallSession({ ...activeCall, remoteJoined: true });
+    }
+  }, [updateCallSession]);
+
+  function closeCall(notifyPeer = true) {
+    const activeCall = callSessionRef.current;
+    if (!activeCall) return;
+
+    callAttemptRef.current += 1;
+    updateCallSession(null);
+    if (notifyPeer) {
+      end(activeCall.conversationId).catch(setActionError);
+    }
+  }
+
+  async function startCall(conversationId, callType, direction, remoteName) {
+    const attempt = ++callAttemptRef.current;
+    setActionError(null);
+    updateCallSession({
+      conversationId,
+      callType,
+      direction,
+      phase: "loading",
+      remoteName,
+    });
+
+    try {
+      const credentials = await conversationService.createCallToken(conversationId, accessToken);
+      if (attempt !== callAttemptRef.current) return;
+
+      if (direction === "outgoing") {
+        await invite(conversationId, callType);
+        if (attempt !== callAttemptRef.current) {
+          await end(conversationId);
+          return;
+        }
+      }
+
+      updateCallSession({
+        conversationId,
+        callType,
+        direction,
+        phase: "active",
+        remoteName,
+        remoteJoined: direction === "incoming",
+        ...credentials,
+      });
+    } catch (requestError) {
+      if (attempt === callAttemptRef.current) {
+        updateCallSession(null);
+        setActionError(requestError);
+      } else if (direction === "outgoing") {
+        end(conversationId).catch(setActionError);
+      }
+    }
+  }
+
+  async function acceptCall() {
+    const incoming = callSessionRef.current;
+    if (!incoming || incoming.phase !== "incoming") return;
+    await startCall(
+      incoming.conversationId,
+      incoming.callType,
+      "incoming",
+      incoming.remoteName,
+    );
+  }
+
+  async function declineCall() {
+    const incoming = callSessionRef.current;
+    if (!incoming || incoming.phase !== "incoming") return;
+    try {
+      await decline(incoming.conversationId);
+      closeCall(false);
+    } catch (requestError) {
+      setActionError(requestError);
+    }
+  }
+
+  function handleLiveKitError(callError) {
+    setActionError(callError);
+    closeCall();
+  }
+
+  useEffect(() => {
+    if (
+      callSession?.phase !== "active" ||
+      callSession.direction !== "outgoing" ||
+      callSession.remoteJoined
+    ) {
+      return undefined;
+    }
+
+    const { conversationId } = callSession;
+    const timeout = setTimeout(() => {
+      const activeCall = callSessionRef.current;
+      if (
+        activeCall?.conversationId !== conversationId ||
+        activeCall.remoteJoined
+      ) {
+        return;
+      }
+
+      callAttemptRef.current += 1;
+      updateCallSession(null);
+      setActionError(new Error("A chamada não foi atendida."));
+      end(conversationId).catch(setActionError);
+    }, 45000);
+
+    return () => clearTimeout(timeout);
+  }, [callSession, end, updateCallSession]);
 
   const filteredConversations = useMemo(() => {
     const query = conversationSearch.trim().toLocaleLowerCase();
@@ -141,9 +364,124 @@ export default function ConversationsPage() {
     };
   }, [accessToken, isNewConversationOpen, userSearch]);
 
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const previous = previousMessagesRef.current;
+    const conversationChanged = previous.conversationId !== selectedConversation?.id;
+    const historyScroll = historyScrollRef.current;
+
+    if (conversationChanged) {
+      historyScrollRef.current = null;
+    }
+
+    if (
+      !conversationChanged &&
+      historyScroll &&
+      threadMessageCount > previous.length &&
+      firstMessageId !== previous.firstMessageId
+    ) {
+      container.scrollTop = historyScroll.scrollTop + container.scrollHeight - historyScroll.scrollHeight;
+      historyScrollRef.current = null;
+      shouldStickToBottomRef.current = false;
+    } else if (
+      (conversationChanged || previous.length === 0) &&
+      thread.status === "success" &&
+      threadMessageCount > 0
+    ) {
+      container.scrollTop = container.scrollHeight;
+      shouldStickToBottomRef.current = true;
+    } else if (
+      threadMessageCount > previous.length &&
+      shouldStickToBottomRef.current
+    ) {
+      container.scrollTop = container.scrollHeight;
+    }
+
+    previousMessagesRef.current = {
+      conversationId: selectedConversation?.id ?? null,
+      firstMessageId,
+      length: threadMessageCount,
+    };
+  }, [
+    selectedConversation?.id,
+    firstMessageId,
+    threadMessageCount,
+    threadMessages,
+    thread.status,
+  ]);
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ block: "end" });
-  }, [thread.messages.length, selectedConversation?.id]);
+    if (!isNewConversationOpen) return undefined;
+
+    const returnFocus = returnFocusRef.current;
+    userSearchInputRef.current?.focus();
+    return () => {
+      if (returnFocus instanceof HTMLElement) returnFocus.focus();
+    };
+  }, [isNewConversationOpen]);
+
+  function closeNewConversation() {
+    if (isCreating) return;
+    setIsNewConversationOpen(false);
+    setUserSearch("");
+    setUserResults([]);
+  }
+
+  function handleConversationDialogKeyDown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeNewConversation();
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const focusable = Array.from(
+      newConversationDialogRef.current?.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      ) ?? [],
+    ).filter(
+      (element) =>
+        window.getComputedStyle(element).display !== "none" &&
+        window.getComputedStyle(element).visibility !== "hidden",
+    );
+    if (!focusable.length) {
+      event.preventDefault();
+      newConversationDialogRef.current?.focus();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !newConversationDialogRef.current?.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !newConversationDialogRef.current?.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  async function loadOlderMessages() {
+    const container = messagesContainerRef.current;
+    if (!container) {
+      await thread.loadOlder();
+      return;
+    }
+
+    historyScrollRef.current = {
+      scrollHeight: container.scrollHeight,
+      scrollTop: container.scrollTop,
+    };
+    if (!(await thread.loadOlder())) historyScrollRef.current = null;
+  }
+
+  function handleMessagesScroll(event) {
+    const container = event.currentTarget;
+    shouldStickToBottomRef.current =
+      container.scrollHeight - container.scrollTop - container.clientHeight < 96;
+  }
 
   async function startConversation(targetUserId) {
     setIsCreating(true);
@@ -191,22 +529,26 @@ export default function ConversationsPage() {
     try {
       await thread.remove(messageId);
       setActionError(null);
+      return true;
     } catch (requestError) {
       setActionError(requestError);
+      return false;
     }
   }
 
   return (
     <main className={`conversations-page ${selectedConversation ? "has-selection" : ""}`}>
       <header className="conversations-page__heading">
-        <div>
-          <p>Mensagens privadas</p>
-          <h1>Conversas</h1>
+        <div className="conversations-page__heading-copy">
+          <p className="conversations-page__eyebrow">Mensagens privadas</p>
+          <h1 className="conversations-page__title">Conversas</h1>
         </div>
         <button
+          ref={newConversationTriggerRef}
           className="conversations-page__new-button"
           type="button"
           onClick={() => {
+            returnFocusRef.current = newConversationTriggerRef.current;
             setActionError(null);
             setUserResults([]);
             setUserSearchStatus("idle");
@@ -216,6 +558,9 @@ export default function ConversationsPage() {
           <Plus size={19} aria-hidden="true" />
           Nova conversa
         </button>
+        <p className="conversations-page__subtitle">
+          Continue suas conversas e mantenha contato.
+        </p>
       </header>
 
       <div className="conversations-layout">
@@ -293,14 +638,57 @@ export default function ConversationsPage() {
                   <h2>{selectedConversation.otherUser.name}</h2>
                   <span>Conversa privada</span>
                 </div>
+                <div className="conversation-thread__call-actions">
+                  <button
+                    className="conversation-thread__call-action"
+                    type="button"
+                    aria-label="Ligar por áudio"
+                    title={isCallSignalingConnected ? "Ligar por áudio" : "Sinalização de chamadas indisponível"}
+                    disabled={!isCallSignalingConnected || Boolean(callSession)}
+                    onClick={() => startCall(
+                      selectedConversation.id,
+                      "AUDIO",
+                      "outgoing",
+                      selectedConversation.otherUser.name,
+                    )}
+                  >
+                    <Phone size={18} aria-hidden="true" />
+                  </button>
+                  <button
+                    className="conversation-thread__call-action"
+                    type="button"
+                    aria-label="Ligar por vídeo"
+                    title={isCallSignalingConnected ? "Ligar por vídeo" : "Sinalização de chamadas indisponível"}
+                    disabled={!isCallSignalingConnected || Boolean(callSession)}
+                    onClick={() => startCall(
+                      selectedConversation.id,
+                      "VIDEO",
+                      "outgoing",
+                      selectedConversation.otherUser.name,
+                    )}
+                  >
+                    <Video size={18} aria-hidden="true" />
+                  </button>
+                </div>
               </header>
 
-              <div className="conversation-thread__messages" aria-live="polite">
+              {callConnectionError && (
+                <p className="conversation-call-connection-error" role="status">
+                  Chamadas indisponíveis: {callConnectionError}
+                </p>
+              )}
+
+              <div
+                ref={messagesContainerRef}
+                className="conversation-thread__messages"
+                aria-live="polite"
+                onScroll={handleMessagesScroll}
+              >
                 {thread.pagination?.hasNext && (
                   <button
                     className="conversation-thread__load-older"
                     type="button"
-                    onClick={thread.loadOlder}
+                    onClick={loadOlderMessages}
                     disabled={thread.isLoadingOlder}
                   >
                     {thread.isLoadingOlder ? "Carregando..." : "Carregar mensagens anteriores"}
@@ -327,7 +715,6 @@ export default function ConversationsPage() {
                     onDelete={deleteMessage}
                   />
                 ))}
-                <div ref={messagesEndRef} />
               </div>
 
               {actionError && <p className="conversations-inline-error" role="alert">{actionError.message}</p>}
@@ -389,32 +776,31 @@ export default function ConversationsPage() {
 
       {isNewConversationOpen && (
         <div className="conversation-modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setIsNewConversationOpen(false);
+          if (event.target === event.currentTarget) closeNewConversation();
         }}>
           <section
+            ref={newConversationDialogRef}
             className="conversation-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="conversation-modal-title"
+            tabIndex={-1}
+            onKeyDown={handleConversationDialogKeyDown}
           >
             <header>
               <div>
                 <p>Conversas privadas</p>
                 <h2 id="conversation-modal-title">Nova conversa</h2>
               </div>
-              <button type="button" onClick={() => {
-                setIsNewConversationOpen(false);
-                setUserSearch("");
-                setUserResults([]);
-              }} aria-label="Fechar">
+              <button type="button" onClick={closeNewConversation} aria-label="Fechar" disabled={isCreating}>
                 ×
               </button>
             </header>
             <label className="conversations-search">
               <Search size={18} aria-hidden="true" />
               <input
+                ref={userSearchInputRef}
                 type="search"
-                autoFocus
                 value={userSearch}
                 onChange={(event) => {
                   const value = event.target.value;
@@ -454,6 +840,24 @@ export default function ConversationsPage() {
             </ul>
           </section>
         </div>
+      )}
+      {callSession && (
+        <Suspense fallback={
+          <div className="conversation-call-backdrop">
+            <p className="conversation-call-dialog__status" role="status">
+              Carregando interface da chamada...
+            </p>
+          </div>
+        }>
+          <CallDialog
+            call={callSession}
+            onAccept={acceptCall}
+            onDecline={declineCall}
+            onHangup={closeCall}
+            onError={handleLiveKitError}
+            onRemoteJoined={handleRemoteJoined}
+          />
+        </Suspense>
       )}
     </main>
   );

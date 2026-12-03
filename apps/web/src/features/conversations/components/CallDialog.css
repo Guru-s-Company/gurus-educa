@@ -1,0 +1,98 @@
+.conversation-call-backdrop {
+  position: fixed;
+  z-index: 1800;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(14 10 24 / 72%);
+  backdrop-filter: blur(4px);
+}
+
+.conversation-call-dialog {
+  display: flex;
+  width: min(100%, 34rem);
+  min-height: 16rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 2rem;
+  color: var(--color-foreground);
+  background: var(--color-secondary-background);
+  border: 3px solid var(--color-border);
+  border-radius: 1.2rem;
+  box-shadow: var(--shadow-base);
+  text-align: center;
+}
+
+.conversation-call-dialog header p,
+.conversation-call-dialog header h2 {
+  margin: 0;
+}
+
+.conversation-call-dialog header p {
+  color: var(--color-texto-secundario);
+}
+
+.conversation-call-dialog header h2 {
+  margin-top: 0.3rem;
+}
+
+.conversation-call-dialog__status {
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
+
+.conversation-call-dialog__actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.conversation-call-dialog__actions button {
+  min-height: 2.8rem;
+  padding: 0.65rem 1rem;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  border: 2px solid var(--color-border);
+  border-radius: 0.7rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.conversation-call-dialog__actions .is-accept {
+  background: var(--color-verde);
+}
+
+.conversation-call-dialog__actions .is-decline {
+  background: var(--color-perigo-suave, var(--color-background));
+}
+
+.conversation-call-dialog.is-active {
+  width: min(96vw, 72rem);
+  height: min(88dvh, 52rem);
+  min-height: 24rem;
+  padding: 0;
+  overflow: hidden;
+  text-align: initial;
+}
+
+.conversation-call-dialog.is-active > [data-lk-theme] {
+  width: 100%;
+  height: 100%;
+}
+
+.conversation-call-dialog :focus-visible {
+  outline: 3px solid var(--color-roxo-forte);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .conversation-call-dialog.is-active {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0.8rem;
+  }
+}
