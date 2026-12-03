@@ -11,7 +11,6 @@ import {
   UsersIcon,
   LogoIcon,
 } from "../../ui/Icon/Icon";
-import { useTheme } from "../../../providers/ThemeContext";
 import ProfileModal from "../../../../features/profile/components/ProfileModal";
 import SettingsModal from "../../../../features/settings/components/SettingsModal";
 
@@ -27,7 +26,6 @@ export default function Sidebar({ iconSize, shadowSize }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const { theme, setTheme } = useTheme();
 
   const closeProfile = useCallback(() => setIsProfileOpen(false), []);
   const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
@@ -46,6 +44,7 @@ export default function Sidebar({ iconSize, shadowSize }) {
         id="sidebar"
         className={`sidebar ${expanded || mobileOpen ? "expanded" : "collapsed"} ${mobileOpen ? "is-mobile-open" : ""}`}
         style={style}
+        onMouseLeave={() => setExpanded(false)}
       >
         <header className="sidebar-header">
           <span className="sidebar-logo" aria-hidden="true">
@@ -55,13 +54,18 @@ export default function Sidebar({ iconSize, shadowSize }) {
         </header>
 
         <nav className="sidebar-main">
-          <ul
-            onMouseEnter={() => setExpanded(true)}
-            onMouseLeave={() => setExpanded(false)}
-          >
+          <ul>
             {ITEMS.map((item) => (
               <li key={item.path}>
-                <NavLink to={item.path} className="sidebar-item" onClick={() => setMobileOpen(false)}>
+                <NavLink
+                  to={item.path}
+                  className="sidebar-item"
+                  aria-label={item.label}
+                  title={item.label}
+                  data-tooltip={item.label}
+                  onMouseEnter={() => setExpanded(true)}
+                  onClick={() => setMobileOpen(false)}
+                >
                   <span className="sidebar-icon">{item.icon}</span>
                   <span className="sidebar-label">{item.label}</span>
                 </NavLink>
@@ -70,16 +74,16 @@ export default function Sidebar({ iconSize, shadowSize }) {
           </ul>
         </nav>
 
-        <footer
-          className="sidebar-footer"
-          onMouseEnter={() => setExpanded(true)}
-          onMouseLeave={() => setExpanded(false)}
-        >
+        <footer className="sidebar-footer">
           <button
             className="sidebar-item"
             type="button"
             aria-haspopup="dialog"
             aria-expanded={isProfileOpen}
+            aria-label="Minha conta"
+            title="Minha conta"
+            data-tooltip="Minha conta"
+            onMouseEnter={() => setExpanded(true)}
             onClick={() => setIsProfileOpen(true)}
           >
             <span className="sidebar-icon">
@@ -92,27 +96,16 @@ export default function Sidebar({ iconSize, shadowSize }) {
             type="button"
             aria-haspopup="dialog"
             aria-expanded={isSettingsOpen}
+            aria-label="Ajustes"
+            title="Ajustes"
+            data-tooltip="Ajustes"
+            onMouseEnter={() => setExpanded(true)}
             onClick={() => setIsSettingsOpen(true)}
           >
             <span className="sidebar-icon">
               <SettingsIcon />
             </span>
             <span className="sidebar-label">Ajustes</span>
-          </button>
-          <button
-            className="sidebar-item"
-            type="button"
-            aria-pressed={theme === "dark"}
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          >
-            <span className="sidebar-icon" aria-hidden="true">
-              {theme === "dark" ? "☀" : "☾"}
-            </span>
-            <span className="sidebar-label">
-              {theme === "dark"
-                ? "Tema claro (btn provisorio)"
-                : "Tema escuro (btn provisorio)"}
-            </span>
           </button>
         </footer>
       </aside>
