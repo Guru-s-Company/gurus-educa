@@ -202,7 +202,7 @@ app.use((_req, res) => {
 const port = Number(process.env.PORT ?? 3333);
 
 // Só inicia o servidor se não estiver em ambiente de teste
-if (process.env.NODE_ENV !== "test" && import.meta.url === `file://${process.argv[1]}`) {
+if (process.env.NODE_ENV !== "test") {
   app.listen(port, () => {
     console.log(`API rodando em http://localhost:${port}`);
     console.log(`Health check: http://localhost:${port}/health`);
