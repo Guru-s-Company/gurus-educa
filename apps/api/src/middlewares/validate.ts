@@ -2,10 +2,21 @@ import type { Request, Response, NextFunction } from "express";
 import { z } from "zod/v4";
 import { ValidationError } from "../lib/errors";
 
+// Estende Request para incluir dados validados
+declare global {
+  namespace Express {
+    interface Request {
+      validatedQuery?: unknown;
+      validatedParams?: unknown;
+      validatedBody?: unknown;
+    }
+  }
+}
+
 export function validateBody<T extends z.ZodType>(schema: T) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
-      req.body = await schema.parseAsync(req.body);
+      req.validatedBody = await schema.parseAsync(req.body);
       next();
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -22,8 +33,7 @@ export function validateBody<T extends z.ZodType>(schema: T) {
 export function validateQuery<T extends z.ZodType>(schema: T) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
-      const parsed = await schema.parseAsync(req.query);
-      Object.assign(req.query, parsed);
+      req.validatedQuery = await schema.parseAsync(req.query);
       next();
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -40,8 +50,7 @@ export function validateQuery<T extends z.ZodType>(schema: T) {
 export function validateParams<T extends z.ZodType>(schema: T) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
-      const parsed = await schema.parseAsync(req.params);
-      Object.assign(req.params, parsed);
+      req.validatedParams = await schema.parseAsync(req.params);
       next();
     } catch (err) {
       if (err instanceof z.ZodError) {
