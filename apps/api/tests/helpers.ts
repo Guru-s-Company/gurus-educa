@@ -58,6 +58,7 @@ export async function createTestUser(overrides: Partial<{
   password: string;
   roles: string[];
   isActive: boolean;
+  isMasterAdmin: boolean;
   cpf: string;
 }> = {}): Promise<TestUser> {
   const email = overrides.email ?? `test-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
@@ -65,6 +66,7 @@ export async function createTestUser(overrides: Partial<{
   const password = overrides.password ?? "Test@123";
   const roles = overrides.roles ?? ["STUDENT"];
   const isActive = overrides.isActive ?? true;
+  const isMasterAdmin = overrides.isMasterAdmin ?? false;
   const cpf = overrides.cpf ?? generateTestCPF();
 
   const passwordHash = await hashPassword(password);
@@ -77,6 +79,7 @@ export async function createTestUser(overrides: Partial<{
       cpf,
       phone: "+5511999999999",
       isActive,
+      isMasterAdmin,
       userRoles: {
         create: roles.map((roleCode) => ({
           role: { connect: { code: roleCode } },
@@ -112,6 +115,21 @@ export async function createTestAdmin(overrides: Partial<{
     ...overrides,
     roles: ["ADMIN"],
   }) as Promise<TestAdminUser>;
+}
+
+/**
+ * Cria a Conta Mestra (SUPER_ADMIN + isMasterAdmin no banco).
+ */
+export async function createTestMasterAdmin(overrides: Partial<{
+  email: string;
+  name: string;
+  password: string;
+}> = {}): Promise<TestUser> {
+  return createTestUser({
+    ...overrides,
+    roles: ["SUPER_ADMIN"],
+    isMasterAdmin: true,
+  });
 }
 
 /**

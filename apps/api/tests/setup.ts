@@ -29,10 +29,10 @@ beforeAll(async () => {
   console.log("✓ Database connected for tests");
 
   // Garante que roles básicas existam
-  for (const code of [RoleCode.STUDENT, RoleCode.TEACHER, RoleCode.ADMIN]) {
+  for (const code of [RoleCode.STUDENT, RoleCode.TEACHER, RoleCode.ADMIN, RoleCode.SUPER_ADMIN]) {
     await prisma.role.upsert({
       where: { code },
-      create: { code, description: code === RoleCode.STUDENT ? "Aluno" : code === RoleCode.TEACHER ? "Professor" : "Administrador" },
+      create: { code, description: code === RoleCode.STUDENT ? "Aluno" : code === RoleCode.TEACHER ? "Professor" : code === RoleCode.ADMIN ? "Administrador" : "Administração global (Guru's Company)" },
       update: {},
     });
   }
@@ -57,6 +57,9 @@ async function truncateAll() {
   // Nomes das tabelas = nomes dos models Prisma (capitalizados por padrão)
   const tables = [
     "RefreshToken",
+    "AdminAuditLog",
+    "CommunityCallParticipant",
+    "CommunityCall",
     "DirectMessageAttachment",
     "DirectMessage",
     "DirectConversationParticipant",
@@ -105,10 +108,10 @@ beforeEach(async () => {
   await truncateAll();
 
   // Garante que roles básicas existam após truncate
-  for (const code of [RoleCode.STUDENT, RoleCode.TEACHER, RoleCode.ADMIN]) {
+  for (const code of [RoleCode.STUDENT, RoleCode.TEACHER, RoleCode.ADMIN, RoleCode.SUPER_ADMIN]) {
     await prisma.role.upsert({
       where: { code },
-      create: { code, description: code === RoleCode.STUDENT ? "Aluno" : code === RoleCode.TEACHER ? "Professor" : "Administrador" },
+      create: { code, description: code === RoleCode.STUDENT ? "Aluno" : code === RoleCode.TEACHER ? "Professor" : code === RoleCode.ADMIN ? "Administrador" : "Administração global (Guru's Company)" },
       update: {},
     });
   }
