@@ -361,7 +361,14 @@ export class MessageService {
         const messages = await prisma.channelMessage.findMany({
           where: { deletedAt: null, channelId: channel.id },
           include: {
-            channel: { select: { id: true, name: true, organizationId: true } },
+            channel: {
+              select: {
+                id: true,
+                name: true,
+                organizationId: true,
+                organization: { select: { name: true } },
+              },
+            },
             author: { include: { user: { select: { id: true, name: true, email: true } } } },
           },
           orderBy: { createdAt: "desc" },
@@ -380,6 +387,7 @@ export class MessageService {
       channelId: message.channelId,
       channelName: message.channel.name,
       organizationId: message.channel.organizationId,
+      organizationName: message.channel.organization.name,
       content: message.content,
       createdAt: message.createdAt,
       author: { id: message.author.user.id, name: message.author.user.name, email: message.author.user.email },

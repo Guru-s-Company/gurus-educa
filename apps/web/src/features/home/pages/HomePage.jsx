@@ -15,10 +15,19 @@ export default function HomePage() {
   const { user } = useAuth();
   const dashboard = useHomeDashboard();
   const firstName = user?.name?.trim().split(/\s+/)[0] || "estudante";
+  const roleLabel = user?.roles?.includes("ADMIN") || user?.roles?.includes("SUPER_ADMIN")
+    ? "administrador"
+    : user?.roles?.includes("TEACHER")
+      ? "professor"
+      : "aluno";
 
   return (
     <main className="home-page">
-      <HomeHero name={firstName} banner={user?.banner} />
+      <HomeHero
+        name={firstName}
+        banner={user?.banner}
+        audienceLabel={`Painel do ${roleLabel}`}
+      />
 
       <div className="home-page__layout">
         <div className="home-page__main">
@@ -53,7 +62,7 @@ export default function HomePage() {
           />
         </div>
 
-        <aside className="home-page__panel" aria-label="Painel lateral do aluno">
+        <aside className="home-page__panel" aria-label={`Painel lateral do ${roleLabel}`}>
           <JoinedCommunitiesCard
             data={dashboard.communities.data}
             status={dashboard.communities.status}
