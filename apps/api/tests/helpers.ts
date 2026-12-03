@@ -1,20 +1,23 @@
-import { vi } from "vitest";
-import request from "./supertest-wrapper.mjs";
-import { createAccessToken, createRefreshToken, hashPassword, verifyPassword } from "../src/lib/auth";
+import { expect } from "vitest";
+import request from "supertest";
+import { createAccessToken, createRefreshToken, hashPassword } from "../src/lib/auth";
 import { prisma } from "../src/lib/prisma";
-import type { AccessTokenPayload } from "../src/lib/auth";
+import { RoleCode } from "../generated/prisma/enums";
 
 /**
  * Gera CPF válido para testes
  */
 function generateTestCPF(): string {
   // Gera 9 dígitos aleatórios
-  const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const digits: number[] = [];
+  for (let i = 0; i < 9; i++) {
+    digits.push(Math.floor(Math.random() * 10));
+  }
 
   // Calcula primeiro dígito verificador
   let sum = 0;
   for (let i = 0; i < 9; i++) {
-    sum += digits[i] * (10 - i);
+    sum += digits[i]! * (10 - i);
   }
   let digit1 = 11 - (sum % 11);
   if (digit1 >= 10) digit1 = 0;
@@ -22,7 +25,7 @@ function generateTestCPF(): string {
   // Calcula segundo dígito verificador
   sum = 0;
   for (let i = 0; i < 9; i++) {
-    sum += digits[i] * (11 - i);
+    sum += digits[i]! * (11 - i);
   }
   sum += digit1 * 2;
   let digit2 = 11 - (sum % 11);
@@ -79,14 +82,15 @@ export async function createTestUser(overrides: Partial<{
       isActive,
       userRoles: {
         create: roles.map((roleCode) => ({
-          role: { connect: { code: roleCode } },
+          role: { connect: { code: roleCode as RoleCode } },
         })),
       },
     },
     include: { userRoles: { include: { role: true } } },
   });
 
-  const accessToken = await createAccessToken(user.id, user.email, user.userRoles.map((ur) => ur.role.code));
+  const userWithRoles = user as typeof user & { userRoles: Array<{ role: { code: string } }> };
+  const accessToken = await createAccessToken(user.id, user.email, userWithRoles.userRoles.map((ur) => ur.role.code));
   const refreshToken = await createRefreshToken(user.id, "test");
 
   return {
@@ -96,7 +100,7 @@ export async function createTestUser(overrides: Partial<{
     password,
     accessToken,
     refreshToken,
-    roles: user.userRoles.map((ur) => ur.role.code),
+    roles: userWithRoles.userRoles.map((ur) => ur.role.code),
   };
 }
 

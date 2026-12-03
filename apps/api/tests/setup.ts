@@ -4,7 +4,7 @@ import { RoleCode } from "../generated/prisma/enums";
 
 /**
  * Setup global para testes
- * - Usa banco de dados de teste (SQLite em memória via PGlite ou PostgreSQL de teste)
+ * - Usa banco de dados de teste (PostgreSQL via DATABASE_URL)
  * - Limpa banco antes/depois de cada teste
  */
 
