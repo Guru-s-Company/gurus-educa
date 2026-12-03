@@ -133,7 +133,7 @@ export default function LessonsBoard({
             <div className="lessons-board__selection" role="status">
               <span className="lessons-board__selection-label">Calendário</span>
               <p>
-                Mostrando chamadas de <strong>{formatDateShort(selectedCallDate)}</strong>
+                Mostrando aulas realizadas em <strong>{formatDateShort(selectedCallDate)}</strong>
               </p>
               <button type="button" onClick={handleClearSelectedCallDate}>
                 Limpar seleção

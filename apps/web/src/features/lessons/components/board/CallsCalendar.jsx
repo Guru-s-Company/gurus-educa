@@ -29,8 +29,7 @@ function getMonthDays(value) {
 }
 
 /**
- * Calendário mensal das chamadas concluídas na comunidade.
- * As chamadas e as aulas usam a mesma entidade ClassSession.
+ * Calendário mensal das aulas concluídas da comunidade.
  *
  * @param {{
  *   lessons: import("../../utils/lessonMapper").Lesson[],
@@ -40,8 +39,8 @@ function getMonthDays(value) {
  * @returns {JSX.Element}
  */
 export default function CallsCalendar({ lessons, selectedDate = "", onSelectDate }) {
-  const callsByDate = useMemo(() => {
-    const calls = new Map();
+  const lessonsByDate = useMemo(() => {
+    const groupedLessons = new Map();
 
     lessons
       .filter((lesson) => lesson.status === LESSON_STATUS.COMPLETED)
@@ -49,25 +48,25 @@ export default function CallsCalendar({ lessons, selectedDate = "", onSelectDate
         const key = toLocalDateKey(lesson.scheduledStart);
         if (!key) return;
 
-        calls.set(key, [...(calls.get(key) ?? []), lesson]);
+        groupedLessons.set(key, [...(groupedLessons.get(key) ?? []), lesson]);
       });
 
-    return calls;
+    return groupedLessons;
   }, [lessons]);
 
-  const firstCallDate = useMemo(() => {
-    const firstKey = [...callsByDate.keys()].sort().at(-1) ?? "";
+  const latestLessonDate = useMemo(() => {
+    const firstKey = [...lessonsByDate.keys()].sort().at(-1) ?? "";
     return firstKey;
-  }, [callsByDate]);
+  }, [lessonsByDate]);
 
   const [visibleMonth, setVisibleMonth] = useState(() => {
-    const initial = toDate(firstCallDate);
+    const initial = toDate(latestLessonDate);
     return getMonthStart(initial ?? new Date());
   });
 
   const monthDays = useMemo(() => getMonthDays(visibleMonth), [visibleMonth]);
   const activeSelectedDate =
-    selectedDate && callsByDate.has(selectedDate) ? selectedDate : "";
+    selectedDate && lessonsByDate.has(selectedDate) ? selectedDate : "";
 
   function handleMonthChange(offset) {
     setVisibleMonth(
@@ -78,7 +77,7 @@ export default function CallsCalendar({ lessons, selectedDate = "", onSelectDate
   return (
     <section className="calls-calendar lessons-side__card" aria-labelledby="calls-calendar-title">
       <div className="calls-calendar__header">
-        <h3 className="lessons-side__title" id="calls-calendar-title">Chamadas</h3>
+        <h3 className="lessons-side__title" id="calls-calendar-title">Aulas realizadas</h3>
         <div className="calls-calendar__navigation" aria-label="Navegar pelos meses">
           <button
             type="button"
@@ -115,8 +114,8 @@ export default function CallsCalendar({ lessons, selectedDate = "", onSelectDate
 
           const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day);
           const key = toLocalDateKey(date);
-          const calls = callsByDate.get(key) ?? [];
-          const hasCalls = calls.length > 0;
+          const dailyLessons = lessonsByDate.get(key) ?? [];
+          const hasLessons = dailyLessons.length > 0;
           const isSelected = key === activeSelectedDate;
 
           return (
@@ -124,17 +123,17 @@ export default function CallsCalendar({ lessons, selectedDate = "", onSelectDate
               type="button"
               className={[
                 "calls-calendar__day",
-                hasCalls && "calls-calendar__day--has-calls",
+                hasLessons && "calls-calendar__day--has-calls",
                 isSelected && "is-selected",
               ].filter(Boolean).join(" ")}
               key={key}
-              disabled={!hasCalls}
-              aria-label={hasCalls ? `${formatDateShort(date)}: ${calls.length} chamada(s)` : formatDateShort(date)}
+              disabled={!hasLessons}
+              aria-label={hasLessons ? `${formatDateShort(date)}: ${dailyLessons.length} aula(s)` : formatDateShort(date)}
               aria-pressed={isSelected}
               onClick={() => onSelectDate?.(key)}
             >
               {day}
-              {hasCalls && <span className="calls-calendar__day-mark" aria-hidden="true" />}
+              {hasLessons && <span className="calls-calendar__day-mark" aria-hidden="true" />}
             </button>
           );
         })}
