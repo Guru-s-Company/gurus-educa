@@ -365,9 +365,9 @@ async function run() {
   });
   check("status 401", r.status === 401, `status ${r.status}`);
 
-  // ---------- 28. LOGIN - usuário desativado ----------
-  console.log("\n[28] DELETE /profile/me/account - Desativar conta");
-  r = await request("/profile/me/account", {
+  // ---------- 28. DELETE /profile/me/account/deactivate - Desativar conta (soft delete) ----------
+  console.log("\n[28] DELETE /profile/me/account/deactivate - Desativar conta (soft delete)");
+  r = await request("/profile/me/account/deactivate", {
     method: "DELETE",
     headers: authHeaders(accessToken),
     noCookie: true,
