@@ -174,6 +174,17 @@ router.get(
  */
 router.get("/:id", validateParams(conversationIdParamSchema), requireConversationParticipation, directController.getConversation);
 
+/**
+ * POST /conversations/:conversationId/calls/token
+ * Emitir token LiveKit temporário para um participante da conversa.
+ */
+router.post(
+  "/:conversationId/calls/token",
+  validateParams(conversationIdOnlyParamSchema),
+  requireConversationParticipation,
+  directController.createCallToken,
+);
+
 // ============================================================
 // MESSAGES (nested under conversation)
 // ============================================================

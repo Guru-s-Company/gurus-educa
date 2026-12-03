@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import express, { type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
@@ -23,6 +24,7 @@ import { requireAuth } from "./middlewares/auth";
 import { globalRateLimiter, authRateLimiter, adminRateLimiter } from "./middlewares/rateLimiter";
 import { logger, requestLogger } from "./lib/logger";
 import { metricsMiddleware, metricsEndpoint } from "./lib/metrics";
+import { attachCallSignaling } from "./realtime/callSignaling";
 
 export const app = express();
 
@@ -201,6 +203,11 @@ app.use((_req, res) => {
 });
 
 const port = Number(process.env.PORT ?? 3333);
+const httpServer = createServer(app);
+
+if (process.env.NODE_ENV !== "test") {
+  attachCallSignaling(httpServer);
+}
 
 // Só inicia o servidor se não estiver em ambiente de teste
 if (
@@ -208,7 +215,7 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  app.listen(port, () => {
+  httpServer.listen(port, () => {
     console.log(`API rodando em http://localhost:${port}`);
     console.log(`Health check: http://localhost:${port}/health`);
     console.log(`Auth routes: http://localhost:${port}/auth/*`);

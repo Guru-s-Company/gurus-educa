@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { directService } from "../services/direct.service";
+import { callService } from "../services/call.service";
 import { UnauthorizedError } from "../lib/errors";
 import type {
   CreateConversationInput,
@@ -86,6 +87,27 @@ export class DirectController {
       }
       const conversationId = Number(req.params.id);
       const result = await directService.getConversation(Number(req.user.sub), conversationId);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /conversations/:conversationId/calls/token
+   * Emite credencial temporária de acesso ao LiveKit para um participante.
+   */
+  async createCallToken(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: "UNAUTHORIZED", message: "Não autenticado" });
+        return;
+      }
+
+      const result = await callService.createToken(
+        Number(req.user.sub),
+        Number(req.params.conversationId),
+      );
       res.json(result);
     } catch (err) {
       next(err);
