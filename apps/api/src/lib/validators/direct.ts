@@ -23,6 +23,10 @@ export const createConversationSchema = z.object({
   targetUserId: z.coerce.number().int().positive(),
 }).strict();
 
+export const searchDirectUsersQuerySchema = z.object({
+  search: z.string().trim().min(2).max(100),
+}).strict();
+
 // ============================================================
 // MESSAGES
 // ============================================================
@@ -34,8 +38,9 @@ export const messageIdParamSchema = z.object({
 
 export const createDirectMessageSchema = z.object({
   content: z.string().trim().max(10000).optional().nullable(),
-}).refine((value) => Boolean(value.content?.trim()), {
-  message: "Conteúdo da mensagem não pode ser vazio",
+  hasAttachment: z.boolean().optional().default(false),
+}).refine((value) => Boolean(value.content?.trim()) || value.hasAttachment, {
+  message: "Informe um conteúdo ou anexe um arquivo",
 }).strict();
 
 export const updateDirectMessageSchema = z.object({
@@ -69,6 +74,7 @@ export const attachmentPresignSchema = z.object({
 // ============================================================
 
 export type CreateConversationInput = z.infer<typeof createConversationSchema>;
+export type SearchDirectUsersQuery = z.infer<typeof searchDirectUsersQuerySchema>;
 export type CreateDirectMessageInput = z.infer<typeof createDirectMessageSchema>;
 export type UpdateDirectMessageInput = z.infer<typeof updateDirectMessageSchema>;
 export type ListDirectMessagesQuery = z.infer<typeof listDirectMessagesQuerySchema>;

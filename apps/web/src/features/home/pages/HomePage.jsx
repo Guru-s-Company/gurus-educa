@@ -4,7 +4,7 @@ import HomeHero from "../components/HomeHero";
 import UpcomingLessonsCard from "../components/UpcomingLessonsCard";
 import PendingTasksCard from "../components/PendingTasksCard";
 import RecentNoticesCard from "../components/RecentNoticesCard";
-import ContinueLearningSection from "../components/ContinueLearningSection";
+import RecentConversationsSection from "../../conversations/components/RecentConversationsSection";
 import FrequentCommunitiesSection from "../components/FrequentCommunitiesSection";
 import JoinedCommunitiesCard from "../components/JoinedCommunitiesCard";
 import RecentMessagesCard from "../components/RecentMessagesCard";
@@ -15,14 +15,10 @@ export default function HomePage() {
   const { user } = useAuth();
   const dashboard = useHomeDashboard();
   const firstName = user?.name?.trim().split(/\s+/)[0] || "estudante";
-  const nextCourse = dashboard.courses.status === "success" ? dashboard.courses.data[0] : null;
 
   return (
     <main className="home-page">
-      <HomeHero
-        name={firstName}
-        nextLabel={nextCourse ? `${nextCourse.title}: ${nextCourse.currentLesson}` : null}
-      />
+      <HomeHero name={firstName} banner={user?.banner} />
 
       <div className="home-page__layout">
         <div className="home-page__main">
@@ -47,12 +43,7 @@ export default function HomePage() {
             />
           </section>
 
-          <ContinueLearningSection
-            data={dashboard.courses.data}
-            status={dashboard.courses.status}
-            error={dashboard.courses.error}
-            onRetry={dashboard.courses.reload}
-          />
+          <RecentConversationsSection />
 
           <FrequentCommunitiesSection
             data={dashboard.communities.data}

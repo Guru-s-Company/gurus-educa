@@ -8,7 +8,7 @@
 .home-page__layout {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--spacing-lg);
 }
@@ -24,7 +24,7 @@
 .home-page__summary {
   container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
   gap: var(--spacing-md);
 }
 
@@ -33,16 +33,14 @@
   .home-page__summary > :last-child { grid-column: 1 / -1; }
 }
 
-@media (max-width: 1200px) {
-  .home-page__layout { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) {
   .home-page__panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-page__panel > :last-child { grid-column: 1 / -1; }
 }
 
-@media (max-width: 720px) {
-  .home-page__summary,
-  .home-page__panel { grid-template-columns: minmax(0, 1fr); }
-  .home-page__summary > :last-child,
+@media (min-width: 1280px) {
+  .home-page__layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem); }
+  .home-page__panel { display: flex; }
   .home-page__panel > :last-child { grid-column: auto; }
 }
 

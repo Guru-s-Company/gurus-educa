@@ -12,6 +12,7 @@ import {
   createDirectMessageSchema,
   listDirectMessagesQuerySchema,
   messageIdParamSchema,
+  searchDirectUsersQuerySchema,
   updateDirectMessageSchema,
 } from "../lib/validators/direct";
 import { ForbiddenError, NotFoundError } from "../lib/errors";
@@ -154,6 +155,16 @@ router.post("/", validateBody(createConversationSchema), directController.create
  * Response: 200 { data: ConversationWithOtherUser[], pagination }
  */
 router.get("/", validateQuery(listDirectMessagesQuerySchema), directController.listConversations);
+
+/**
+ * GET /conversations/users?search=nome
+ * Pesquisa usuários respeitando as preferências de privacidade.
+ */
+router.get(
+  "/users",
+  validateQuery(searchDirectUsersQuerySchema),
+  directController.searchUsers,
+);
 
 /**
  * GET /conversations/:id

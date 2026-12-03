@@ -1,0 +1,49 @@
+.recent-conversations__list {
+  display: grid;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-conversations__item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: 0.65rem;
+  border: 2px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: var(--color-background);
+
+  time {
+    flex: 0 0 auto;
+    color: var(--color-texto-secundario);
+    font-size: 0.72rem;
+  }
+}
+
+.recent-conversations__copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+
+  strong,
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: var(--color-texto-secundario);
+    font-size: 0.82rem;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--color-roxo-forte);
+    outline-offset: 3px;
+  }
+}
