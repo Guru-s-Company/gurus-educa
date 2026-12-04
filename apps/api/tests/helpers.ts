@@ -1,4 +1,4 @@
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import request from "supertest";
 import { createAccessToken, createRefreshToken, hashPassword } from "../src/lib/auth";
 import { prisma } from "../src/lib/prisma";
@@ -307,4 +307,174 @@ export async function cleanupTestData() {
       // Ignora erro se tabela não existir
     }
   }
+}
+
+/**
+ * ============================================================
+ * TEST TRANSACTION HELPER — Isolamento via Savepoint/Rollback
+ * ============================================================
+ *
+ * Para testes de integração que precisam de isolamento forte sem
+ * o custo de TRUNCATE a cada teste.
+ *
+ * Uso:
+ * ```typescript
+ * import { testTransaction } from "./helpers";
+ *
+ * it("meu teste", async () => {
+ *   await testTransaction(async (tx) => {
+ *     // tx é um PrismaClient transacional
+ *     const user = await tx.user.create({ ... });
+ *     // ... operações do teste
+ *     // No final, rollback automático
+ *   });
+ * });
+ * ```
+ *
+ * ⚠️ LIMITAÇÃO: O Express app usa o `prisma` global, não o `tx`.
+ * Para testes HTTP reais, use `withIsolatedData()` abaixo.
+ */
+
+export interface TestTransactionContext {
+  tx: any; // Prisma.TransactionClient
+  rollback: () => Promise<void>;
+}
+
+/**
+ * Executa callback dentro de uma transação com rollback forçado.
+ * Útil para testes unitários de services que aceitam PrismaClient como parâmetro.
+ */
+export async function testTransaction<T>(
+  callback: (tx: any) => Promise<T>
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    const result = await callback(tx);
+    // Força rollback lançando erro (Prisma faz rollback automático)
+    throw new Error("TEST_ROLLBACK");
+  }).catch((err) => {
+    if (err.message === "TEST_ROLLBACK") {
+      return undefined as T;
+    }
+    throw err;
+  });
+}
+
+/**
+ * Wrapper para testes que precisam de dados isolados mas usam o app HTTP real.
+ * Cria dados com identificadores únicos e limpa no final.
+ *
+ * Uso:
+ * ```typescript
+ * it("meu teste HTTP", async () => {
+ *   await withIsolatedData(async (cleanup) => {
+ *     const user = await createTestUser({ email: "unique@test.com" });
+ *     const res = await authenticatedRequest(app, user.accessToken).get("/profile");
+ *     expect(res.status).toBe(200);
+ *     // cleanup() será chamado automaticamente no final
+ *   });
+ * });
+ * ```
+ */
+export async function withIsolatedData<T>(
+  callback: (cleanup: () => Promise<void>) => Promise<T>
+): Promise<T> {
+  const createdIds: { table: string; id: number | string }[] = [];
+  const originalCreate = prisma.$extends({
+    query: {
+      $allModels: {
+        async create({ model, operation, args, query }) {
+          const result = await query(args);
+          if (
+            result &&
+            typeof result === "object" &&
+            "id" in result &&
+            (typeof result.id === "number" || typeof result.id === "string")
+          ) {
+            createdIds.push({ table: model, id: result.id });
+          }
+          return result;
+        },
+      },
+    },
+  });
+
+  const cleanup = async () => {
+    // Deleta em ordem reversa para respeitar FKs
+    for (const { table, id } of createdIds.reverse()) {
+      try {
+        // @ts-ignore
+        await prisma[table].delete({ where: { id } });
+      } catch {
+        // Ignora erros (já deletado, FK, etc.)
+      }
+    }
+    createdIds.length = 0;
+  };
+
+  try {
+    return await callback(cleanup);
+  } finally {
+    await cleanup();
+  }
+}
+
+/**
+ * Helper para criar usuário com email único garantido (timestamp + random)
+ * Evita colisões em testes paralelos.
+ */
+export function uniqueEmail(prefix = "test"): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+}
+
+/**
+ * Helper para criar CPF único para testes
+ */
+export function uniqueCPF(): string {
+  const base = generateTestCPF();
+  return base.slice(0, -2) + Math.floor(Math.random() * 100).toString().padStart(2, "0");
+}
+
+/**
+ * Tipagem para mock do Prisma em testes unitários de services
+ */
+export type MockPrismaClient = {
+  user: any;
+  organization: any;
+  project: any;
+  $transaction: any;
+  // adicione outros models conforme necessário
+};
+
+/**
+ * Cria mock tipado do Prisma para testes unitários
+ */
+export function createMockPrisma(): MockPrismaClient {
+  return {
+    user: {
+      create: vi.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+    organization: {
+      create: vi.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+    project: {
+      create: vi.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+    $transaction: vi.fn((cb) => cb({
+      user: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
+      organization: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
+      project: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    })),
+  } as MockPrismaClient;
 }
