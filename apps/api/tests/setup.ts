@@ -1,11 +1,12 @@
-import { beforeAll, afterAll, beforeEach, afterEach } from "vitest";
+import { beforeAll, afterAll } from "vitest";
 import { prisma } from "../src/lib/prisma";
 import { RoleCode } from "../generated/prisma/enums";
 
 /**
  * Setup global para testes
  * - Usa banco de dados de teste (PostgreSQL via DATABASE_URL)
- * - Limpa banco antes/depois de cada teste
+ * - Truncate uma vez no início e fim (não a cada teste)
+ * - Isolamento por teste via helpers: testTransaction() ou withIsolatedData()
  */
 
 // Configura variáveis de ambiente para testes (antes de importar módulos que usam env)
@@ -22,34 +23,6 @@ declare global {
 }
 
 global.testPrisma = prisma;
-
-beforeAll(async () => {
-  // Verifica conexão com banco
-  await prisma.$queryRaw`SELECT 1`;
-  console.log("✓ Database connected for tests");
-
-  // Garante que roles básicas existam
-  for (const code of [RoleCode.STUDENT, RoleCode.TEACHER, RoleCode.ADMIN, RoleCode.SUPER_ADMIN]) {
-    await prisma.role.upsert({
-      where: { code },
-      create: { code, description: code === RoleCode.STUDENT ? "Aluno" : code === RoleCode.TEACHER ? "Professor" : code === RoleCode.ADMIN ? "Administrador" : "Administração global (Guru's Company)" },
-      update: {},
-    });
-  }
-});
-
-afterAll(async () => {
-  await prisma.$disconnect();
-});
-
-async function safeDelete(modelName: string) {
-  try {
-    // @ts-ignore
-    await prisma[modelName].deleteMany();
-  } catch {
-    // Ignora erro se tabela não existir
-  }
-}
 
 async function truncateAll() {
   console.log("[setup] truncateAll: starting...");
@@ -104,10 +77,7 @@ async function truncateAll() {
   console.log("[setup] truncateAll: done");
 }
 
-beforeEach(async () => {
-  await truncateAll();
-
-  // Garante que roles básicas existam após truncate
+async function ensureRoles() {
   for (const code of [RoleCode.STUDENT, RoleCode.TEACHER, RoleCode.ADMIN, RoleCode.SUPER_ADMIN]) {
     await prisma.role.upsert({
       where: { code },
@@ -115,10 +85,22 @@ beforeEach(async () => {
       update: {},
     });
   }
+}
+
+beforeAll(async () => {
+  // Verifica conexão com banco
+  await prisma.$queryRaw`SELECT 1`;
+  console.log("✓ Database connected for tests");
+
+  // Limpa banco uma vez no início
+  await truncateAll();
+  await ensureRoles();
 });
 
-afterEach(async () => {
-  // Limpeza adicional se necessário
+afterAll(async () => {
+  // Limpa banco no final
+  await truncateAll();
+  await prisma.$disconnect();
 });
 
 // Mock de console.error para não poluir output dos testes
