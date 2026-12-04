@@ -12,6 +12,7 @@ import {
   expectErrorResponse,
   expectPaginatedResponse,
   cleanupTestData,
+  uniqueEmail,
 } from "./helpers";
 
 /**
@@ -38,11 +39,11 @@ describe("Admin — Guru's Company", () => {
   });
 
   beforeEach(async () => {
-    adminUser = await createTestAdmin({ email: "admin@guru.test", name: "Admin User" });
-    masterAdmin = await createTestMasterAdmin({ email: "master@guru.test", name: "Conta Mestra" });
-    regularUser = await createTestUser({ email: "user@guru.test", name: "Regular User", roles: ["STUDENT"] });
+    adminUser = await createTestAdmin({ email: uniqueEmail("guru-admin"), name: "Admin User" });
+    masterAdmin = await createTestMasterAdmin({ email: uniqueEmail("guru-master"), name: "Conta Mestra" });
+    regularUser = await createTestUser({ email: uniqueEmail("guru-user"), name: "Regular User", roles: ["STUDENT"] });
 
-    testOrg = await createTestOrganization(adminUser.id, { name: "Comunidade Teste" });
+    testOrg = await createTestOrganization(adminUser.id, { name: `Comunidade Teste ${Date.now()}` });
     testMember = await addOrganizationMember(testOrg.id, regularUser.id, "MEMBER");
 
     testChannel = await prisma.organizationChannel.create({
@@ -167,7 +168,7 @@ describe("Admin — Guru's Company", () => {
       expectPaginatedResponse(res);
       expect(res.body.data.length).toBe(1);
       expect(res.body.data[0].content).toBe("Mensagem pública da Comunidade");
-      expect(res.body.data[0].channel.organizationName).toBe("Comunidade Teste");
+      expect(res.body.data[0].channel.organizationName).toBe(testOrg.name);
       expect(res.body.data.some((m: any) => m.content === "Mensagem direta privada")).toBe(false);
     });
 
@@ -212,7 +213,7 @@ describe("Admin — Guru's Company", () => {
       expectPaginatedResponse(res);
       expect(res.body.data.length).toBe(1);
       expect(res.body.data[0].title).toBe("Reunião da Comunidade");
-      expect(res.body.data[0].organization.name).toBe("Comunidade Teste");
+      expect(res.body.data[0].organization.name).toBe(testOrg.name);
       expect(res.body.data[0].participants.length).toBe(1);
     });
 
@@ -281,9 +282,9 @@ describe("Admin — Guru's Company", () => {
       expect(res.body.deletedAt).not.toBeNull();
       expect(res.body.name).toContain("Comunidade removida");
 
-      // Nada é removido em cascata.
-      expect(await prisma.organizationChannel.count()).toBe(1);
-      expect(await prisma.channelMessage.count()).toBe(1);
+      // Nada é removido em cascata - verifica apenas os dados desta organização
+      expect(await prisma.organizationChannel.count({ where: { organizationId: testOrg.id } })).toBe(1);
+      expect(await prisma.channelMessage.count({ where: { channel: { organizationId: testOrg.id } } })).toBe(1);
     });
   });
 
