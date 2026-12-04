@@ -9,12 +9,10 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     testTimeout: 30000,
     hookTimeout: 10000,
-    pool: "forks",
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    // pool: "forks", // deprecated in vitest 5.x
+    // poolOptions: { forks: { singleFork: true } }, // deprecated in vitest 5.x
+    // Use single thread for sequential execution
+    fileParallelism: false,
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
