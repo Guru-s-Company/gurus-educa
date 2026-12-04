@@ -5,13 +5,14 @@ import { env } from "./env";
  * Logger estruturado com Pino
  * - JSON em produção para agregação (ELK, Datadog, etc.)
  * - Pretty print em desenvolvimento
+ * - Silencioso em testes para não poluir output
  */
 
 const isDevelopment = env.NODE_ENV !== "production";
 const isTest = env.NODE_ENV === "test";
 
 const loggerOptions: pino.LoggerOptions = {
-  level: env.LOG_LEVEL ?? (isDevelopment ? "debug" : "info"),
+  level: isTest ? "silent" : env.LOG_LEVEL ?? (isDevelopment ? "debug" : "info"),
   // Redact sensitive fields
   redact: {
     paths: [

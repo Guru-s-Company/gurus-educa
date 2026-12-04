@@ -823,15 +823,24 @@ Existem componentes e referências relacionados a notificações, avisos e acomp
 
 Parte dessas informações ainda depende de mocks ou contratos não registrados no backend.
 
-## 9.10. Chamadas
+## 9.10. Chamadas (Voice/Video)
 
-Não foi identificada uma feature de Chamadas consolidada na estrutura de funcionalidades durante a análise.
+**Estado Atual (Backend):** O backend já possui a infraestrutura base para chamadas de áudio/vídeo em comunidades:
+
+- **Models Prisma:** `CommunityCall` e `CommunityCallParticipant` (schema.prisma linhas ~1201-1236)
+- **Realtime Signaling:** Socket.IO implementado em `src/realtime/callSignaling.ts` para sinalização de convites, recusa e encerramento de chamadas (eventos `calls:invite`, `calls:decline`, `calls:end`, `calls:incoming`, `calls:declined`, `calls:ended`)
+- **Autenticação Socket.IO:** Validação de JWT access token no handshake, associação do usuário a sala `user:{userId}`
+- **Integração Express:** Socket.IO anexado ao HTTP server em `server.ts` (path `/socket.io`, CORS configurado)
+
+**Frontend:** Não há implementação de interface, serviços ou contratos de API dedicados a essa área.
+
+**Antes de implementar no frontend:**
+1. Examine `src/realtime/callSignaling.ts` para entender os eventos Socket.IO disponíveis
+2. O backend usa LiveKit para transporte de mídia (planejado) — o Socket.IO faz apenas a sinalização de negócio (convite, aceite, recusa, fim)
+3. Verifique se há endpoints REST para criar/listar chamadas (atualmente não expostos — apenas sinalização via WebSocket)
+4. Considere integração com `@livekit/components-react` para UI de chamada
 
 Não presuma que já existe uma implementação completa de interface, serviço, rota frontend ou contrato de API dedicado a essa área.
-
-Antes de implementar, examine as estruturas de presença e frequência existentes no backend, especialmente o domínio relacionado a `/attendance`.
-
-Uma nova interface deve aproveitar os recursos existentes quando forem compatíveis, sem inventar comportamentos ou contratos.
 
 ---
 

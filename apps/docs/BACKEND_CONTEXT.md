@@ -1,7 +1,7 @@
 # GURUS EDUCA - Contexto do Backend (API)
 
 > **Documento de referência para IAs futuras** — Estado atual, arquitetura, padrões e roadmap.
-> Última atualização: **2026-12-02** (commit `HEAD` — Fase 6 concluída)
+> Última atualização: **2026-12-03** (commit `HEAD` — Fase 6 concluída + Chamadas/Realtime descobertas)
 
 ---
 
@@ -38,12 +38,14 @@ src/
 │   ├── permissions.ts      # Helpers + middlewares (Class, Org, Project)
 │   ├── validate.ts         # validateBody/Params/Query → req.validated*
 │   └── rateLimiter.ts      # 4 limiters: global(100/min), auth(10/min), admin(50/min), upload(20/min)
+├── realtime/               # Comunicação em tempo real (NOVO)
+│   └── callSignaling.ts    # Socket.IO signaling para chamadas voz/vídeo (invite/decline/end)
 ├── services/               # Lógica de negócio (1 por domínio)
 ├── controllers/            # HTTP handlers (delegam para services)
 ├── routes/                 # Definição de rotas + middlewares
 │   ├── admin.ts            # Rotas /admin/* (requireAuth + requireRole("ADMIN"))
 │   └── docs.ts             # Swagger UI (/docs), JSON (/docs/json), YAML (/docs.yaml)
-└── server.ts               # App Express + error handler + health + /metrics + admin + docs
+└── server.ts               # App Express + error handler + health + /metrics + admin + docs + Socket.IO
 ```
 
 ---
@@ -72,7 +74,8 @@ src/
 ### Roles Globais (User → Role)
 - `STUDENT` — Aluno
 - `TEACHER` — Professor (pode criar turmas, conteúdos, atividades)
-- `ADMIN` — Acesso total
+- `ADMIN` — Acesso total (dashboard administrativo)
+- `SUPER_ADMIN` — Conta mestra Guru's Company: acesso administrativo global irrestrito (bypass de permissões contextuais)
 
 ### Permissões de Organização (`OrganizationPermissionCode`)
 | Código | Descrição |
@@ -230,6 +233,7 @@ async createOrganization(userId: number, data: CreateOrganizationInput) {
 | **OpenAPI/Swagger** | Swagger UI `/docs`, JSON `/docs/json`, YAML `/docs.yaml` — auto-gerado via `@asteasolutions/zod-to-openapi` | `lib/openapi.ts`<br>`routes/docs.ts` |
 | **Observabilidade** | Pino logger (JSON, redação sensível: password, token, secret, auth, cookie, cpf, phone)<br>Prometheus `/metrics`: http_requests_total, http_request_duration, auth_attempts, business_*_total, rate_limit_hits | `lib/logger.ts`<br>`lib/metrics.ts` |
 | **Testes** | 35 testes integração Vitest + Supertest (users, orgs, projects, stats) | `tests/admin.test.ts`<br>`tests/helpers.ts`<br>`tests/setup.ts` |
+| **Realtime/Chamadas (Descoberto)** | Socket.IO signaling em `src/realtime/callSignaling.ts`<br>Eventos: `calls:invite`, `calls:decline`, `calls:end` (client→server)<br>`calls:incoming`, `calls:declined`, `calls:ended` (server→client)<br>Auth via JWT no handshake, salas `user:{userId}` | `realtime/callSignaling.ts`<br>`server.ts` (attachCallSignaling) |
 
 ---
 
@@ -246,6 +250,8 @@ src/
 ├── lib/metrics.ts               → Prometheus registry + métricas custom
 ├── lib/openapi.ts               → OpenAPIRegistry + generateOpenAPISpec
 ├── routes/docs.ts               → Swagger UI + JSON + YAML endpoints
+├── realtime/                    # NOVO: Comunicação em tempo real
+│   └── callSignaling.ts         → Socket.IO signaling (invite/decline/end calls)
 └── tests/
     ├── setup.ts                 → TRUNCATE CASCADE (table names capitalized)
     ├── helpers.ts               → createTestUser/Admin/Org, authRequest, adminRequest
@@ -264,8 +270,16 @@ src/
 
 ### Organization Extras (`OrganizationTask`, `OrganizationTaskAssignee`, `OrganizationEvent`)
 
+### Admin & Auditoria (`AdminAuditLog`) — Fase 6
+- `AdminAuditLog`: trilha de auditoria de operações administrativas (ação, tipo entidade, ID, metadata, timestamp)
+
+### Chamadas/Realtime (`CommunityCall`, `CommunityCallParticipant`) — Descoberto
+- `CommunityCall`: chamada de áudio/vídeo em comunidade (organizationId, channelId?, title, callType, status, startedAt, endedAt, durationSeconds, recordingUrl, hostUserId)
+- `CommunityCallParticipant`: participantes da chamada (callId, userId, joinedAt, leftAt)
+
 ### Enums Chave
 ```prisma
+enum RoleCode { STUDENT, TEACHER, ADMIN, SUPER_ADMIN }
 enum ProjectVisibility { PRIVATE, ORGANIZATION, PUBLIC }
 enum ProjectMemberStatus { ACTIVE, LEFT, REMOVED }
 enum ProjectContributionStatus { PENDING, ACCEPTED, REJECTED, WITHDRAWN }
@@ -327,6 +341,24 @@ enum WorkItemStatus { TODO, IN_PROGRESS, DONE, CANCELLED }
 | Validação Env | Zod validation com skip em NODE_ENV=test | ✅ |
 
 **Entregável**: Admin API completa + observabilidade + documentação + testes. Frontend do dashboard é responsabilidade separada.
+
+---
+
+### Sprint 5 (2-3 sem) — **Fase 7: Voice/Video Calls (LiveKit + Socket.IO)** 🔄 *Descoberto/Parcial*
+| Item | Descrição | Esforço | Status |
+|------|-----------|---------|--------|
+| Models Prisma | `CommunityCall`, `CommunityCallParticipant` | S | ✅ Modelado |
+| Socket.IO Signaling | `src/realtime/callSignaling.ts` (invite/decline/end) | S | ✅ Implementado |
+| LiveKit Integration | `lib/livekit.ts` + `services/livekit-token.service.ts` | M | ⏳ Pendente |
+| Call REST API | CRUD calls, join/leave, token endpoint | M | ⏳ Pendente |
+| Call Service | Permissões (START_CALLS, JOIN_CALLS, MANAGE_CALLS) | M | ⏳ Pendente |
+| Realtime Service | Socket.IO namespace `/calls`, broadcast eventos | M | ⏳ Pendente |
+| Channel Permissions | Novos `ChannelPermissionCode`: START_CALLS, JOIN_CALLS, MANAGE_CALLS | S | ⏳ Pendente |
+| Seed Permissions | Atribuir permissões de call às roles padrão | S | ⏳ Pendente |
+
+**Entregável**: Chamadas de áudio/vídeo em canais de organização com LiveKit (SFU) + Socket.IO (sinalização), permissões granulares por canal.
+
+> **Nota**: O backend já tem os models e a infraestrutura Socket.IO básica. Falta: integração LiveKit (tokens), endpoints REST, service com permissões, e seed de permissões.
 
 ---
 
@@ -394,7 +426,8 @@ cd apps/api && npm test
 | `apps/api/src/lib/openapi.ts` | OpenAPI 3.1 registry + spec generation |
 | `apps/api/src/routes/admin.ts` | Rotas admin (/admin/*) |
 | `apps/api/src/routes/docs.ts` | Swagger UI + JSON + YAML endpoints |
-| `apps/api/src/server.ts` | App bootstrap + rotas registradas |
+| `apps/api/src/server.ts` | App bootstrap + rotas registradas + Socket.IO |
+| `apps/api/src/realtime/callSignaling.ts` | Socket.IO signaling para chamadas voz/vídeo |
 | `apps/api/src/routes/projects.ts` | Rotas da Fase 3 |
 | `apps/api/tests/admin.test.ts` | 35 testes integração admin |
 | `apps/api/tests/helpers.ts` | Helpers testes (createTestUser/Admin/Org, authRequest) |
@@ -420,9 +453,11 @@ cd apps/api && npm test
 
 **Fase 6 CONCLUÍDA** — Admin backend + Qualidade (rate limiting, OpenAPI/Swagger, testes, observabilidade) ✅
 
+**Descoberto**: Infraestrutura de chamadas (CommunityCall, CommunityCallParticipant, Socket.IO signaling) já modelada e parcialmente implementada.
+
 1. **Testes pendentes**: Adicionar testes de integração para Fase 3 (Projects), Fase 4 (DMs) e Fase 5 (Profile) — hoje cobertos: Auth, Fase 2, **Fase 6 (35 testes)**
 2. **Roadmap futuro** (pós-Fase 6):
-   - Voice/Video Calls (LiveKit + Socket.IO) — ver plano separado
+   - **Fase 7: Voice/Video Calls** — LiveKit + Socket.IO (models + signaling prontos, falta REST API + LiveKit tokens + permissões) — ver plano separado
    - Notificações push/email (webhook workers)
    - Analytics avançados / relatórios
    - Multi-tenancy avançado (white-label)
