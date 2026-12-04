@@ -12,6 +12,7 @@ import {
   expectErrorResponse,
   expectPaginatedResponse,
   cleanupTestData,
+  uniqueEmail,
 } from "./helpers";
 
 describe("Admin Routes", () => {
@@ -31,13 +32,13 @@ describe("Admin Routes", () => {
 
   beforeEach(async () => {
     console.log("[test] beforeEach: starting...");
-    // Cria usuários de teste frescos para cada teste (setup.ts limpa o banco no beforeEach)
-    adminUser = await createTestAdmin({ email: "admin@test.com", name: "Admin User" });
-    regularUser = await createTestUser({ email: "user@test.com", name: "Regular User", roles: ["STUDENT"] });
-    teacherUser = await createTestUser({ email: "teacher@test.com", name: "Teacher User", roles: ["TEACHER"] });
+    // Cria usuários de teste frescos para cada teste com emails únicos
+    adminUser = await createTestAdmin({ email: uniqueEmail("admin"), name: "Admin User" });
+    regularUser = await createTestUser({ email: uniqueEmail("user"), name: "Regular User", roles: ["STUDENT"] });
+    teacherUser = await createTestUser({ email: uniqueEmail("teacher"), name: "Teacher User", roles: ["TEACHER"] });
 
     // Cria organização de teste
-    testOrg = await createTestOrganization(adminUser.id, { name: "Test Organization" });
+    testOrg = await createTestOrganization(adminUser.id, { name: `Test Org ${Date.now()}` });
     await addOrganizationMember(testOrg.id, regularUser.id, "MEMBER");
 
     // Cria projeto de teste
@@ -67,7 +68,7 @@ describe("Admin Routes", () => {
       const res = await authenticatedRequest(app, adminUser.accessToken).get("/admin/users");
       expectPaginatedResponse(res);
       expect(res.body.data.length).toBeGreaterThanOrEqual(3); // admin + regular + teacher
-      expect(res.body.data.some((u: any) => u.email === "admin@test.com")).toBe(true);
+      expect(res.body.data.some((u: any) => u.email === adminUser.email)).toBe(true);
     });
 
     it("deve filtrar por search", async () => {
@@ -154,7 +155,7 @@ describe("Admin Routes", () => {
     it("deve retornar 409 para email duplicado", async () => {
       const res = await authenticatedRequest(app, adminUser.accessToken)
         .patch(`/admin/users/${regularUser.id}`)
-        .send({ email: "teacher@test.com" });
+        .send({ email: teacherUser.email });
       expectErrorResponse(res, 409, "CONFLICT");
     });
 
